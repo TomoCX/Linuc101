@@ -163,7 +163,7 @@ function groupDue(due, g) {
   for (const q of due) {
     const key = g.keyOf(q);
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(q.id);        // due は弱点優先の順なので、その順のまま出す
+    groups.get(key).push(q.id);        // due は弱点優先の順（ランダムにするかは出題時に dueOrder で決める）
   }
   return [...groups].map(([key, ids]) => ({ key, ids }))
     .sort((a, b) => g.order(a.key).localeCompare(g.order(b.key)) || b.ids.length - a.ids.length);
@@ -191,8 +191,13 @@ $("dueCard").addEventListener("click", (e) => {
   const { keyOf } = DUE_GROUPS[btn.dataset.scope];
   const key = btn.dataset.key;
   const ids = dueQuestions().filter(q => keyOf(q) === key).map(q => q.id);
-  if (ids.length) beginSession(ids, key || null);
+  if (ids.length) beginSession(dueOrder(ids), key || null);
 });
+
+// 期限が来た問題の出題順（設定でランダムにできる。外すと弱点優先＝つまずいている問題から）
+function dueOrder(ids) {
+  return config.dueRandom !== false ? shuffle(ids) : ids;
+}
 
 /* ==================================================================
    セッション開始
@@ -557,6 +562,7 @@ function renderResult() {
   const t = tally(session);
   const rate = pct(t.correct, t.total);
 
+  $("topbarStatus").textContent = tallyLine(t);   // 途中で終了したときは問題数が減るので、上部バーも合わせる
   $("resultRate").textContent = rate + "%";
   // この回で正解した問題のうち、連続正解のランクに達したもの
   const streaked = session.order.filter((id, i) =>
@@ -564,6 +570,12 @@ function renderResult() {
 
   $("resultSub").textContent  = t.correct + " / " + t.total + " 問を自力で正解"
     + (t.assist ? "（ほかに参照 " + t.assist + " 問）" : "");
+  // 途中で終了したセッションは、予定の問題数を添える（集計は解答した問題だけ）
+  const ended = session.planned > t.total;
+  $("resultEnded").hidden = !ended;
+  $("resultEnded").textContent = ended
+    ? "途中で終了しました（予定の " + session.planned + " 問のうち " + t.total + " 問）。下の集計と一覧はこの " + t.total + " 問の分です。"
+    : "";
   $("resultStreak").hidden = streaked === 0;
   $("resultStreak").innerHTML = html`◎ うち <b>${streaked}問</b> が連続正解（2回以上つづけて自力正解）`;
   paintTally(t, "r");
@@ -686,7 +698,12 @@ $("optShuffle").addEventListener("change", (e) => {
 // 復習の期限が来た問題だけを解く
 $("btnStartDue").addEventListener("click", () => {
   const ids = dueQuestions().map(q => q.id);
-  if (ids.length) beginSession(ids);
+  if (ids.length) beginSession(dueOrder(ids));
+});
+
+$("optDueRandom").addEventListener("change", (e) => {
+  config.dueRandom = e.target.checked;
+  save(CONFIG_KEY, config);
 });
 
 $("btnCatAll").addEventListener("click", () => {
@@ -741,6 +758,35 @@ $("btnDowngrade").addEventListener("click", () => {
 });
 
 $("btnPause").addEventListener("click", () => { saveSession(); renderHome(); });
+$("btnEndEarly").addEventListener("click", endSessionEarly);
+
+/*
+   ここでセッションを終えて、解答した問題だけを振り返る。
+   スキップした問題も「見た問題」として残し、まだ出していない問題はセッションから外す
+   （残すと正答率や「できなかった問題だけ再挑戦」に未出題の問題まで入るため）。
+   成績は解答のたびに記録済みなので、ここでは触らない。
+*/
+function endSessionEarly() {
+  const kept = session.results.map((r, i) => r === null ? -1 : i).filter(i => i >= 0);
+  const rest = session.order.length - kept.length;
+  if (!kept.length) {
+    if (!confirm("まだ解答した問題がありません。このセッションを終了してホームへ戻りますか？")) return;
+    session = null;
+    remove(sessionKey());
+    renderHome();
+    return;
+  }
+  if (rest && !confirm("ここでセッションを終了し、解答した " + kept.length + " 問を振り返ります。\n残りの " + rest + " 問は出題しません。よろしいですか？")) return;
+
+  session.planned = session.planned || session.order.length;
+  for (const k of ["order", "results", "picked", "flags", "perms"]) {
+    session[k] = kept.map(i => session[k][i]);
+  }
+  session.idx = 0;
+  session.finished = true;
+  saveSession();
+  renderResult();
+}
 $("brandHome").addEventListener("click", () => {
   if (!examId) { showExamSelect(); return; }      // 試験を選ぶまではホームへ進まない
   saveSession();

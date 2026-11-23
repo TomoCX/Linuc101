@@ -152,6 +152,7 @@ function applyConfigToForm() {
   $("optWeak").checked = !!config.weak;
   $("optShuffle").checked = config.shuffle !== false;
   $("optKeepHelp").checked = config.keepHelp !== false;
+  $("optDueRandom").checked = config.dueRandom !== false;
 }
 
 $("btnExportFile").addEventListener("click", exportFile);

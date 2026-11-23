@@ -996,6 +996,7 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .score-rate { font-size: 40px; font-weight: 700; line-height: 1.1; }
 .score-sub { font-size: 13px; color: var(--muted); }
 .result-msg { font-size: 15px; margin-bottom: 6px; }
+.result-ended { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .result-hero .btn-row { justify-content: center; }
 
 .review-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1864,6 +1865,7 @@ mark.kp::before, code.kp::before {
 .due-card { border-color: rgba(255, 209, 102, .45); }
 .due-card h2 { display: flex; align-items: baseline; gap: 4px; }
 .due-count { color: var(--streak); font-size: 22px; }
+.due-opt { margin-top: 12px; }
 
 /* 章ごと・項目ごとに解く（期限が来た問題を主題・節ごとに分けた一覧） */
 .due-secs { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }

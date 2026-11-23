@@ -244,6 +244,11 @@
     <div class="btn-row">
       <button class="btn btn-primary" id="btnStartDue">期限が来た問題を解く</button>
     </div>
+    <label class="check-inline due-opt">
+      <input type="checkbox" id="optDueRandom">
+      <span>ランダムな順で出題する</span>
+    </label>
+    <div class="hint">章ごと・項目ごとに解くときも同じ順になります。外すと、つまずいている問題から順に出します。</div>
     <details class="due-secs" id="dueCats">
       <summary id="dueCatsSum">章ごとに解く</summary>
       <div class="due-sec-list" id="dueCatList"></div>
@@ -600,6 +605,7 @@
   </div>
 
   <div class="btn-row btn-row-center">
+    <button class="btn" id="btnEndEarly">ここで終了して振り返る</button>
     <button class="btn btn-ghost" id="btnPause">中断してホームへ</button>
   </div>
 </section>
@@ -611,6 +617,7 @@
       <div class="score-rate" id="resultRate">0%</div>
       <div class="score-sub" id="resultSub">0 / 0 問正解</div>
     </div>
+    <div class="result-ended" id="resultEnded" hidden></div>
     <div class="result-streak" id="resultStreak" hidden></div>
     <div class="result-msg" id="resultMsg"></div>
 

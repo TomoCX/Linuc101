@@ -1682,6 +1682,15 @@ mark.kp::before, code.kp::before {
 }
 .btn-ai:hover { background: rgba(167, 139, 250, .12); }
 
+/* ホームの「Claudeに見てもらう」（学習状況をまとめて渡す） */
+.ai-entry { border-color: rgba(167, 139, 250, .35); }
+.ai-entry .btn-row { margin-top: 10px; }
+
+/* パネルの「渡す内容」（この画面／学習状況の分析／学習状況に合った出題） */
+.ai-kinds { gap: 6px; margin-bottom: 14px; }
+.ai-kinds .chip { font-size: 12px; padding: 6px 11px; }
+.ai-kinds .chip.is-on { border-color: var(--ai); color: var(--ai); background: rgba(167, 139, 250, .12); }
+
 /* パネルの色と幅（開閉のしくみは「左右から出るパネル」にまとめてある） */
 #aiTab { color: var(--ai); }
 #aiPanel { width: min(480px, 94vw); }
@@ -1934,12 +1943,13 @@ body[data-screen="notes"] main { max-width: 1680px; }
 #sessionCard   { order: 1; }
 #dueCard       { order: 2; }
 #recHomeCard   { order: 3; }
-.home-notes    { order: 4; }
-.home-cards    { order: 5; }
-.home-start    { order: 6; }
-.home-lifetime { order: 7; }
-#lockNote      { order: 8; }
-.home-sync     { order: 9; }
+.ai-entry      { order: 4; }
+.home-notes    { order: 5; }
+.home-cards    { order: 6; }
+.home-start    { order: 7; }
+.home-lifetime { order: 8; }
+#lockNote      { order: 9; }
+.home-sync     { order: 10; }
 
 /* 2列：左に「主な操作」、右に「復習」。成績と設定は下に2つ並べる */
 @container (min-width: 900px) {

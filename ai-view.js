@@ -262,8 +262,242 @@ function aiContext() {
   return { label: c.label, body, hideAnswer: !!c.hideAnswer, sec: c.sec, screen };
 }
 
-// 貼り付ける全文を作る
-function aiFullText(question) {
+/* =======================================================================
+   2b. 学習状況のまとめ（分析や出題をClaudeに頼むとき）
+   -----------------------------------------------------------------------
+   画面の内容ではなく、学習中の試験の記録をまるごと書き出す。
+     累計成績（stats）・到達ランク・復習の期限・ノートと単語帳のチェック・
+     直近のセッション・自力で正解できていない問題（正解と、直近で選んだ答え）
+   ======================================================================= */
+const AI_STATE_MAX = 16000;            // 学習状況の文字数の上限（超えたら問題の一覧を減らす）
+
+/*
+   パネルで渡す内容の種類。
+     screen  … いま開いている画面の内容（従来どおり）
+     analyze … 学習状況をまとめて、分析してもらう
+     drill   … 学習状況をまとめて、それに合った問題を出してもらう
+*/
+const AI_KINDS = {
+  screen:  { label: null },
+  analyze: { label: "学習状況の分析", close: "では、分析をお願いします。" },
+  drill:   { label: "学習状況に合わせた出題", close: "では、1問目を出してください。" }
+};
+let aiKind = "screen";                  // パネルで選んでいる種類（パネルを開くたびに「この画面」に戻す）
+
+function aiIsStateKind(kind) { return kind === "analyze" || kind === "drill"; }
+
+// 解答の回数の合計（自力正解 c・参照つき正解 a・不正解 w、合計 n）
+function aiStatSum(ids) {
+  const s = { c: 0, a: 0, w: 0 };
+  for (const id of ids) { const x = statOf(id); s.c += x.c; s.a += x.a; s.w += x.w; }
+  s.n = s.c + s.a + s.w;
+  return s;
+}
+function aiRankLine(n) {
+  return "◎" + n.streak + "・○" + n.solved + "・△" + n.stumbled + "・未着手" + n.untouched;
+}
+function aiRateText(s) {
+  return s.n ? "自力の正答率 " + pct(s.c, s.n) + "%（" + s.n + "回）" : "自力の正答率 －";
+}
+function aiDaysAgo(t) {
+  const d = Math.floor(daysSince(t));
+  return d === 0 ? "今日" : d + "日前";
+}
+// 節の名前（全体の節は「00/」ではなく「全体/」と書く）
+function aiSecName(key) { return noteThemeLabel(secTheme(key)) + "/" + secTitle(key); }
+// 節の重要度とノートのチェック（「★★★・ノート:苦手」）
+function aiSecTags(key) {
+  const st = noteStatus(key);
+  return starMarks(noteStars(key)) + (st !== "unseen" ? "・ノート:" + NOTE_STATUS_LABEL[st] : "");
+}
+
+// 出題中で、まだ答えていない問題。正解を書き出さないよう、一覧から外す
+function aiOpenQuestionId() {
+  if (currentScreen() !== "quiz" || !session || answered || curSkipped) return null;
+  return session.order[session.idx];
+}
+
+// 直近のセッションで間違えたときに選んだ答え（問題ID → 選んだ選択肢の元の番号）
+function aiLastWrongPicks() {
+  const m = new Map();
+  if (!session) return m;
+  session.order.forEach((id, i) => {
+    if (session.results[i] === "wrong" && session.picked[i]) m.set(id, session.picked[i]);
+  });
+  return m;
+}
+
+// 自力で正解できていない問題（△ → 一度は正解したが最後は落とした ○ の順。それぞれ落とした回数の多い順）
+function aiMissedQuestions() {
+  const open = aiOpenQuestionId();
+  const key = (q) => (qRank(q.id) === 1 ? 0 : 1) * 1000 - statFails(q.id);
+  return examQuestions()
+    .filter(q => q.id !== open && statFails(q.id) > 0 &&
+                 (qRank(q.id) === 1 || (qRank(q.id) === 2 && qStreak(q.id) === 0)))
+    .sort((a, b) => key(a) - key(b));
+}
+
+// 学習状況の本文（maxMissed … 書き出す問題の数）
+function aiStateBody(maxMissed) {
+  const qs = examQuestions();
+  const ids = qs.map(q => q.id);
+  const n = rankCounts(ids);
+  const out = [];
+
+  out.push("## 学習状況（" + new Date().toLocaleDateString("ja-JP") + " 時点・" + examInfo().title + "）");
+  out.push("記号: ◎ 2回以上つづけて自力で正解（定着）／○ 自力で正解したことがある／△ 解いたが自力正解はまだ／未着手 まだ解いていない");
+  out.push("「参照つき正解」はコマンド表やノートを見ながら正解したもので、自力の正解とは分けて数えています。");
+  out.push("復習の期限: 間違えた問題はすぐ、連続で正解するほど 1日→3日→7日→14日→30日 と間隔を空けて、アプリがもう一度出します。");
+
+  out.push("", "### 全体");
+  out.push("- 問題 " + qs.length + "問: " + aiRankLine(n));
+  const s = aiStatSum(ids);
+  out.push("- 累計の解答 " + s.n + "回: 自力正解 " + s.c + "・参照つき正解 " + s.a + "・不正解 " + s.w +
+           (s.n ? "（自力の正答率 " + pct(s.c, s.n) + "%）" : ""));
+  const due = dueQuestions();
+  const d = rankCounts(due.map(q => q.id));
+  out.push("- 復習の期限が来た問題: " + (due.length
+    ? due.length + "問（△" + d.stumbled + "・○" + d.solved + "・◎" + d.streak + "）" : "なし"));
+  const times = ids.map(id => statOf(id).t).filter(Boolean);
+  if (times.length) {
+    const within = (days) => times.filter(t => daysSince(t) < days).length;
+    out.push("- 最後に解いた日: " + aiDaysAgo(Math.max(...times)) +
+             "　最後に解いたのが7日以内の問題 " + within(7) + "問・30日以内 " + within(30) + "問");
+  }
+  const secKeys = NOTE_SECTIONS.filter(x => inExam(x.theme)).map(noteKey);
+  const ns = { learned: 0, weak: 0, unseen: 0 };
+  for (const k of secKeys) ns[noteStatus(k)]++;
+  out.push("- 暗記ノート " + secKeys.length + "節: 覚えた " + ns.learned + "・苦手 " + ns.weak + "・未確認 " + ns.unseen);
+  const cards = examCards();
+  out.push("- 単語帳 " + cards.length + "枚: 覚えた " + cards.filter(c => cardsLearned[c.id]).length + "枚");
+
+  out.push("", "### 主題（章）ごと");
+  for (const [cat, name] of examCategories()) {
+    const cids = catQuestions(cat).map(q => q.id);
+    out.push("- " + cat + " " + name + ": " + cids.length + "問　" + aiRankLine(rankCounts(cids)) +
+             "　" + aiRateText(aiStatSum(cids)));
+  }
+
+  // 解いたことがある節は、自力の正答率（解答の回数あたり）の低い順。同じなら △ の多い順
+  const mastery = recMasteryByStats();
+  const tried = mastery.filter(x => x.answered > 0).map(x => {
+    const s = aiStatSum(secQuestionIds(x.key));
+    return Object.assign({ sum: s, acc: s.n ? s.c / s.n : 0 }, x);
+  }).sort((x, y) => (x.acc - y.acc) || (y.stumbled - x.stumbled));
+  if (tried.length) {
+    out.push("", "### 節ごと（解いたことがある節。自力の正答率が低い順）");
+    for (const x of tried) {
+      out.push("- " + aiSecName(x.key) + "（" + aiSecTags(x.key) + "）: " + x.total + "問中 " +
+               aiRankLine({ streak: x.streak, solved: x.mastered, stumbled: x.stumbled, untouched: x.untouched }) +
+               "　" + aiRateText(x.sum));
+    }
+  }
+  const fresh = mastery.filter(x => x.answered === 0)
+    .sort((x, y) => noteStars(y.key) - noteStars(x.key));
+  if (fresh.length) {
+    out.push("", "### まだ1問も解いていない節（重要度の高い順）");
+    for (const x of fresh) out.push("- " + aiSecName(x.key) + "（" + aiSecTags(x.key) + "・" + x.total + "問）");
+  }
+  const weakNotes = secKeys.filter(k => noteStatus(k) === "weak");
+  if (weakNotes.length) {
+    out.push("", "### 暗記ノートで「苦手」にした節");
+    for (const k of weakNotes) out.push("- " + aiSecName(k));
+  }
+
+  const missed = aiMissedQuestions();
+  if (missed.length) {
+    const picks = aiLastWrongPicks();
+    out.push("", "### 自力で正解できていない問題（全 " + missed.length + "問" +
+             (missed.length > maxMissed ? "のうち、落とした回数の多い " + maxMissed + "問" : "") + "）");
+    for (const q of missed.slice(0, maxMissed)) {
+      const st = statOf(q.id);
+      out.push("- #" + q.id + "［" + (q.sec ? aiSecName(q.sec) : CATEGORIES[q.cat] || q.cat) + "］" + q.q);
+      out.push("  正解: " + q.answer.map(i => q.choices[i]).join(" ／ "));
+      if (picks.has(q.id)) out.push("  直近で選んだ答え: " + picks.get(q.id).map(i => q.choices[i]).join(" ／ "));
+      out.push("  これまで: " + (qRank(q.id) === 1 ? "△ まだ自力正解なし" : "○ 自力正解はあるが、最後は自力で正解できず") +
+               "　不正解 " + st.w + "回・参照つき正解 " + st.a + "回・自力正解 " + st.c + "回" +
+               (st.t ? "（前回 " + aiDaysAgo(st.t) + "）" : ""));
+    }
+  }
+
+  if (session) {
+    const t = tally(session);
+    out.push("", "### 直近のセッション（" + (session.finished ? "完了" : "途中") + "）");
+    out.push("- " + t.total + "問" + (session.planned > t.total ? "（予定 " + session.planned + "問のうち途中で終了）" : "") +
+             ": 自力正解 " + t.correct + "・参照つき正解 " + t.assist + "・不正解 " + t.wrong + "・未回答 " + t.skip);
+  }
+  return out.join("\n");
+}
+
+// 長すぎるときは、問題の一覧を減らして収める
+function aiStateReport() {
+  let text = "";
+  for (const max of [15, 10, 5, 0]) {
+    text = aiStateBody(max);
+    if (text.length <= AI_STATE_MAX) return text;
+  }
+  return text.slice(0, AI_STATE_MAX) + "\n…（省略）";
+}
+
+// 分析・出題を頼むときの指示
+function aiStateHeader(kind) {
+  const title = examInfo().title;
+  const common = [
+    "あなたは " + title + "の学習を助ける家庭教師です。",
+    "下の【学習状況】は、私が使っている学習アプリ（問題演習・暗記ノート・単語帳）に記録された成績です。"
+  ];
+  if (kind === "analyze") return common.concat([
+    "これをもとに、いまの私の状態を分析してください。",
+    "",
+    "分析してほしいこと:",
+    "1. ひとことで言うと、いまどの段階か（全体の到達度と、合格に向けての位置）",
+    "2. 得意な範囲と苦手な範囲（主題・節の単位で、数字を根拠に）",
+    "3. 自力で正解できていない問題に共通する傾向（取り違えやすいコマンドやオプション、間違え方のくせ）",
+    "4. まだ手を付けていない範囲のうち、試験で重要なもの",
+    "5. これからの優先順位と、今日やること・今週やること",
+    "   アプリの「期限が来た問題を解く」「章ごと・項目ごとに解く」「暗記ノート」「単語帳」を使う前提で、節の名前を挙げて具体的に",
+    "",
+    "答え方のきまり:",
+    "- 結論を最初に書き、見出しと箇条書きで短くまとめる",
+    "- 正答率や問題数を根拠として示す。データから言えないことは推測だと断る",
+    "- コマンドやオプションは `ls -l` のように書く",
+    "- 【追加の希望】があれば、それを優先する",
+    "- 最後に「いまの状態に合った練習問題を出しましょうか？」と聞く"
+  ]);
+  return common.concat([
+    "これをふまえて、いまの私に合った練習問題を出してください。",
+    "",
+    "出し方:",
+    "- 1問ずつ出して、私の答えを待つ。正解は私が答えるまで伏せる",
+    "- 私が答えたら、正誤と短い解説（正解の理由と、ほかの選択肢が違う理由）を書いてから次の問題へ進む",
+    "- オプションには「-r（recursive＝再帰的）」のように元の英単語を添えて、覚え方を示す",
+    "- 全部で10問。私が「終わり」と言ったら途中でも終える",
+    "- 終わったら、正解数と、まだ弱いところ、アプリで復習するとよい節をまとめる",
+    "",
+    "問題の選び方:",
+    "- 約6割: △ が多い節、自力の正答率が低い節、暗記ノートで「苦手」にした節",
+    "- 約2割: 正解はできているが、まだ ◎ に届いていない節（定着の確認）",
+    "- 約2割: まだ1問も解いていない節のうち、重要度（★）の高いもの",
+    "- 【自力で正解できていない問題】の問題文はそのまま使わず、同じ知識を別の角度から問う。直近で選んだ答えがあれば、その取り違えを突く",
+    "- 正答率が高い範囲は少しひねり、低い範囲は基本から",
+    "- 本試験と同じ形式にする: 選択肢は4〜5個で「1つ選べ」「2つ選べ」。ときどきコマンドやオプションを書かせる記述問題もまぜる",
+    "- " + title + "の出題範囲から外れない",
+    "- 【追加の希望】があれば、それを優先する"
+  ]);
+}
+
+// 学習状況を渡すときの全文
+function aiStateText(kind, question) {
+  const q = (question || "").trim();
+  const parts = [aiStateHeader(kind).join("\n"), "", aiStateReport(), ""];
+  if (q) parts.push("## 追加の希望", q, "");
+  parts.push(AI_KINDS[kind].close);
+  return parts.join("\n");
+}
+
+// 貼り付ける全文を作る（kind を省くと、いま開いている画面の内容）
+function aiFullText(question, kind) {
+  if (aiIsStateKind(kind)) return aiStateText(kind, question);
   const c = aiContext();
   const q = (question || "").trim();
   return [
@@ -320,12 +554,13 @@ function aiWriteClipboard(text, onFail) {
 }
 
 // コピーの結果を画面下に知らせる。失敗したらパネルを開いて、手動で選べるようにする
-function aiNotify(ok, n, opening) {
+function aiNotify(ok, n, opening, kind) {
   if (ok) {
-    toast("コピーしました（" + n + "文字）　" + (opening ? "Claudeで" : "Claudeに") + "貼り付けて、下に質問を書いてください", "ok");
+    toast("コピーしました（" + n + "文字）　" + (opening ? "Claudeで" : "Claudeに") +
+      (aiIsStateKind(kind) ? "貼り付けて、そのまま送ってください" : "貼り付けて、下に質問を書いてください"), "ok");
   } else {
     toast("自動でコピーできませんでした。枠を長押し（PCはドラッグ）して選び、コピーしてください", "ng", 9000);
-    openAi(true);
+    openAi(true, kind);
     $("aiPreview").classList.add("is-pickable");
   }
 }
@@ -336,10 +571,14 @@ function aiNotify(ok, n, opening) {
    開くときは既定の遷移を止めず、その前にコピーを済ませる。
 */
 function aiCopy(e) {
-  if (aiCfg.assist) markReferred();          // 解答前のコピーは、コマンド表と同じく「参照」扱いにする（設定で切れる）
   const el = e.currentTarget;
   const inPanel = !!el.closest("#aiPanel");            // パネルでは入力した質問も入れる
-  const text = aiFullText(inPanel ? $("aiQuestion").value : "");
+  // 渡す内容：ボタンに決まっていればそれ（ホームの分析・出題）、パネルなら選んでいる種類、ほかは画面の内容
+  const kind = el.dataset.aiKind || (inPanel ? aiKind : "screen");
+  // 解答前に画面の内容をコピーしたら、コマンド表と同じく「参照」扱いにする（設定で切れる）。
+  // 学習状況には解答前の問題を入れないので対象外
+  if (aiCfg.assist && kind === "screen") markReferred();
+  const text = aiFullText(inPanel ? $("aiQuestion").value : "", kind);
   const href = el.getAttribute("href");
   const opening = !!href && aiOpenMode() !== "none";
 
@@ -349,16 +588,19 @@ function aiCopy(e) {
     else { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener"); }
   }
 
-  const ok = aiWriteClipboard(text, () => aiNotify(false, text.length, false));
+  const ok = aiWriteClipboard(text, () => aiNotify(false, text.length, false, kind));
   if (!opening || !ok) e.preventDefault();
-  aiNotify(ok, text.length, opening && ok);
+  aiNotify(ok, text.length, opening && ok, kind);
   if (ok) aiRefresh();
 }
 
 // 設定に合わせてリンク先とボタンの文言を入れ替える
 function aiApplyOpenLinks() {
   const url = AI_OPEN_URL[aiOpenMode()] || "";
-  for (const id of ["btnAiQuiz", "btnAiCopyOpen"]) {
+  $("aiHomeHint").textContent = url
+    ? "押すと学習状況をコピーしてClaudeを開きます。開いたら貼り付けて送るだけです。"
+    : "押すと学習状況がコピーされます。Claudeに貼り付けて送るだけです。";
+  for (const id of ["btnAiQuiz", "btnAiCopyOpen", "btnAiAnalyze", "btnAiDrill"]) {
     const el = $(id);
     if (url) el.setAttribute("href", url);
     else { el.removeAttribute("href"); el.removeAttribute("target"); }
@@ -444,17 +686,34 @@ function aiRunLocal() {
    ======================================================================= */
 
 function aiUpdate() {
-  const c = aiContext();
-  const text = aiFullText($("aiQuestion").value);
-  $("aiCtxLabel").textContent = c.label;
+  const state = aiIsStateKind(aiKind);
+  const text = aiFullText($("aiQuestion").value, aiKind);
+  $("aiCtxLabel").textContent = state ? AI_KINDS[aiKind].label : aiContext().label;
   $("aiPreview").textContent = text;
   $("aiLen").textContent = text.length + "文字";
   $("aiAssistNote").hidden =
-    !(aiCfg.assist && c.screen === "quiz" && session && !answered && !curSkipped);
+    !(!state && aiCfg.assist && currentScreen() === "quiz" && session && !answered && !curSkipped);
+  $("aiLead").innerHTML = state
+    ? html`いまの成績をまとめた下の内容をコピーして、Claudeアプリに貼り付けて<b>そのまま送る</b>だけです。`
+    : html`下の内容をコピーして、Claudeアプリに貼り付けてください。貼り付けた文章の<b>いちばん下に質問を書く</b>だけで答えてもらえます。`;
+  $("aiQpickLbl").textContent = state ? "追加の希望を書き足す（任意。空のままでOK）" : "質問をあらかじめ入れておく（任意）";
+  $("aiQuestion").placeholder = state ? "例: 5問だけ ／ 1週間の計画も" : "または、ここに質問を書く（空でもOK）";
 }
 
-// 画面に合わせた質問の候補
+// 渡す内容の種類を切り替える（種類が変わったら、書きかけの質問は消す）
+function aiSetKind(kind) {
+  kind = AI_KINDS[kind] ? kind : "screen";
+  if (kind !== aiKind) $("aiQuestion").value = "";
+  aiKind = kind;
+  selectChip("aiKinds", "kind", kind);
+  aiUpdate();
+  aiRenderSuggest();
+}
+
+// 画面に合わせた質問の候補（analyze・drill は学習状況を渡すときの追加の希望）
 const AI_SUGGEST = {
+  analyze:  ["1週間の学習計画も作って", "試験まであと2週間の前提で", "間違え方のくせをくわしく", "1日30分しか取れない"],
+  drill:    ["5問だけ", "20問", "記述（コマンドを書く）問題を多めに", "△ が多い節だけ", "まだ解いていない範囲から"],
   quizDone: ["なぜこの答えになるのか教えて", "ほかの選択肢が違う理由は？", "似たコマンドとの違いは？", "試験ではどう問われる？"],
   quizOpen: ["ヒントをちょうだい", "この問題は何を聞いている？", "関係するコマンドを教えて"],
   result:   ["間違えた問題の共通点は？", "次に何を復習すべき？", "弱点を整理して"],
@@ -465,17 +724,16 @@ const AI_SUGGEST = {
 
 function aiRenderSuggest() {
   const screen = currentScreen();
-  const key = screen !== "quiz" ? screen : (answered || curSkipped) ? "quizDone" : "quizOpen";
+  const key = aiIsStateKind(aiKind) ? aiKind
+    : screen !== "quiz" ? screen : (answered || curSkipped) ? "quizDone" : "quizOpen";
   const list = AI_SUGGEST[key] || AI_SUGGEST.home;
   $("aiSuggest").innerHTML = html`${list.map(s => html`<button class="chip ai-sug">${s}</button>`).map(raw)}`;
 }
 
-function openAi(open) {
+// パネルを開く（kind を省くと「この画面の内容」で開く）
+function openAi(open, kind) {
   document.body.classList.toggle("ai-open", open);
-  if (open) {
-    aiUpdate();
-    aiRenderSuggest();
-  }
+  if (open) aiSetKind(kind || "screen");
 }
 
 // 画面や出題内容が変わったときに、リンクと（開いていれば）パネルの中身を取り直す
@@ -502,9 +760,12 @@ $("aiTab").addEventListener("click", () => openAi(true));
 $("btnAiTop").addEventListener("click", () => openAi(!aiIsOpen()));
 $("btnAiClose").addEventListener("click", () => openAi(false));
 $("aiBackdrop").addEventListener("click", () => openAi(false));
-for (const id of ["btnAiQuiz", "btnAiCopyOpen", "btnAiCopy"]) {
+for (const id of ["btnAiQuiz", "btnAiCopyOpen", "btnAiCopy", "btnAiAnalyze", "btnAiDrill"]) {
   $(id).addEventListener("click", aiCopy);
 }
+bindChips("aiKinds", "kind", aiSetKind);
+// ホームの「中身を確かめる」… 学習状況の分析を選んだ状態でパネルを開く（そこで出題にも切り替えられる）
+$("btnAiHomePreview").addEventListener("click", () => openAi(true, "analyze"));
 
 $("aiQuestion").addEventListener("input", aiUpdate);
 $("aiSuggest").addEventListener("click", (e) => {

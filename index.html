@@ -114,7 +114,7 @@
       <span class="ai-mode" id="aiCtxLabel">ホーム</span>
       <button class="help-close" id="btnAiClose" title="閉じる">×</button>
     </div>
-    <p class="ai-lead">
+    <p class="ai-lead" id="aiLead">
       下の内容をコピーして、Claudeアプリに貼り付けてください。
       貼り付けた文章の<b>いちばん下に質問を書く</b>だけで答えてもらえます。
     </p>
@@ -124,8 +124,15 @@
   </div>
 
   <div class="ai-body">
+    <div class="ai-qpick-lbl">渡す内容</div>
+    <div class="chip-row ai-kinds" id="aiKinds">
+      <button class="chip is-on" data-kind="screen">この画面の内容</button>
+      <button class="chip" data-kind="analyze">学習状況を分析してもらう</button>
+      <button class="chip" data-kind="drill">学習状況に合った問題を出してもらう</button>
+    </div>
+
     <div class="ai-qpick">
-      <div class="ai-qpick-lbl">質問をあらかじめ入れておく（任意）</div>
+      <div class="ai-qpick-lbl" id="aiQpickLbl">質問をあらかじめ入れておく（任意）</div>
       <div class="ai-suggest" id="aiSuggest"></div>
       <input type="text" id="aiQuestion" placeholder="または、ここに質問を書く（空でもOK）" autocomplete="off">
     </div>
@@ -322,6 +329,20 @@
   </div>
 
   <div class="home-col home-review">
+
+  <div class="card ai-entry">
+    <div class="card-head"><h2>Claudeに見てもらう</h2></div>
+    <p class="sync-lead">
+      いまの成績（章・項目ごとの正答率、自力で正解できていない問題、期限が来た問題、ノートと単語帳のチェック）をまとめて渡し、
+      分析してもらったり、いまの自分に合った問題を出してもらったりできます。アプリ側は通信しません。
+    </p>
+    <div class="btn-row">
+      <a class="btn btn-ai" id="btnAiAnalyze" role="button" data-ai-kind="analyze">現状を分析してもらう</a>
+      <a class="btn btn-ai" id="btnAiDrill" role="button" data-ai-kind="drill">現状に合った問題を出してもらう</a>
+      <button class="btn btn-ghost" id="btnAiHomePreview">中身を確かめる・希望を書き足す</button>
+    </div>
+    <div class="hint" id="aiHomeHint"></div>
+  </div>
 
   <div class="card" id="recHomeCard" hidden>
     <div class="card-head">

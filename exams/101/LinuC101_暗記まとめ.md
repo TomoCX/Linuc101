@@ -13,6 +13,8 @@
 | 1.04 | リポジトリとパッケージ管理 | 136〜140 |
 | 1.05 | ハードウェア、ディスク、パーティション、ファイルシステム | 142〜149 |
 
+※ 試験（Version 10.0）では、プロセスとジョブ（ps・top・kill・pkill・jobs・nohup・screen・tmux など）は **1.01「プロセスの生成、監視、終了」** に入る。このノートでは 1.03 の「プロセス」「ジョブ」にまとめている。
+
 ---
 
 # 主題1.01 Linuxのインストールと仮想マシン・コンテナの利用
@@ -142,6 +144,11 @@
 | ③ ログイン | `ssh ユーザー@ホスト` | ホスト名の代わりにIPアドレスも可 |
 | ④ ログアウト | `logout` / `exit` | **Ctrl + D** でも可 |
 
+### 試験の結果から追加（2026-11）
+
+- 鍵の組：**`~/.ssh/id_rsa`**＝秘密鍵（権限 **600**、人に渡さない）／**`~/.ssh/id_rsa.pub`**＝公開鍵（中身をサーバの `~/.ssh/authorized_keys` に足す）。`~/.ssh` は **700**
+- ポートの指定：`ssh -p 2222`（小文字）、**`scp -P 2222`**（大文字）
+
 ## 仮想マシン
 
 **仮想マシン**＝実際のコンピュータ上に構築された仮想的なコンピュータ
@@ -190,6 +197,13 @@ $ grep -E 'vmx|svm' /proc/cpuinfo    → 「vmx」か「svm」があればOK
 | **PaaS**（Platform） | OS・ミドルウェアまで | アプリとデータ |
 | **SaaS**（Software） | アプリケーションまで | データの利用のみ |
 
+### 試験の結果から追加（2026-11）
+
+- `virsh list --all`＝止まっているものも含めて一覧（`--all` なしは動いているものだけ）
+- `virsh console 名前`＝コンソールにつないでログイン（Ctrl+] で抜ける）
+- `virsh shutdown`＝正常終了、`virsh destroy`＝強制終了、`virsh undefine`＝定義の削除
+- 仮想化支援機能の確認：`grep -E 'vmx|svm' /proc/cpuinfo`（vmx＝Intel VT-x、svm＝AMD-V）
+
 ## コンテナ
 
 **コンテナ**＝アプリケーションを仮想的に**環境ごと独立**させて管理する仕組み。**コンテナエンジン**で作成・管理。
@@ -221,6 +235,14 @@ $ grep -E 'vmx|svm' /proc/cpuinfo    → 「vmx」か「svm」があればOK
 ```
 
 - コンテナ接続状態から一時的に抜ける：**Ctrl + P** → **Q**
+
+### 試験の結果から追加（2026-11）
+
+- `docker images`＝イメージの一覧、`docker ps -a`＝止まっているコンテナも含めた一覧
+- `docker stop` → `docker start`＝止めたコンテナをそのまま動かし直す（`run` はイメージから新しく作る）
+- `docker exec -it 名前 bash`＝動いているコンテナの中でコマンドを実行
+- `docker rm`＝コンテナを削除、`docker rmi`＝イメージを削除
+- namespace＝分けて見えなくする、cgroups＝CPU・メモリの量を管理
 
 ## systemd
 
@@ -259,6 +281,11 @@ $ grep -E 'vmx|svm' /proc/cpuinfo    → 「vmx」か「svm」があればOK
 | `set-default` / `get-default` | 次回起動時のターゲットを設定／表示 |
 | `reboot` | システムを再起動 |
 | `list-unit-files` | 利用可能なユニットの一覧 |
+
+### 試験の結果から追加（2026-11）
+
+- `systemctl set-default multi-user.target`＝**次の起動から** CUI（`isolate` は今すぐ切り替えるだけ）
+- `rescue.target`＝シングルユーザーモード（ローカルのファイルシステムをマウント）、`emergency.target`＝さらに最小限（ルートを読み取り専用でマウントするだけ）
 
 ## デスクトップ環境と X Window System
 
@@ -317,6 +344,14 @@ SSH経由でXを使う手順
 4. **`echo $DISPLAY`** で DISPLAY環境変数を確認（書式：`[ホスト名またはIP]:ディスプレイ番号.スクリーン番号`）
 5. **`xauth list`** で接続資格情報（MIT-MAGIC-COOKIE-1）を確認。この情報がリモート側の **`~/.Xauthority`** に記述されている必要がある
 6. `$ xeyes &` などを実行 → リモートで実行、**ローカルのディスプレイに出力**される
+
+### 試験の結果から追加（2026-11）
+
+- **X サーバ＝手元**（画面・キーボード・マウス）、**X クライアント＝表示を頼むアプリ**（リモートで動く）
+- `DISPLAY`＝表示先（`:0`、`ssh -X` で入ると `localhost:10.0`）、`xauth list`＝認証情報、`startx`＝X を起動
+- ディスプレイマネージャ（GDM・SDDM・LightDM）＝ログイン画面、ウィンドウマネージャ（Mutter・KWin・xfwm4）＝ウィンドウの見た目
+- 端末のプログラム：xterm、gnome-terminal、konsole
+- `ssh -X`（大文字）で X11 転送、`ssh -x`（小文字）は転送しない
 
 ---
 
@@ -600,6 +635,16 @@ Linuxのディレクトリ構造は **FHS（Filesystem Hierarchy Standard／フ�
 | `killall プロセス名` | 入力された名前と**一致する**プロセスを終了 |
 | `pkill プロセス名` | その言葉が**含まれる**全てのプロセスを終了。`-U`ユーザー指定／`-G`グループ指定 |
 
+### 試験の結果から追加（2026-11）
+
+試験（Version 10.0）ではプロセスとジョブは **1.01「プロセスの生成、監視、終了」** として出る。
+
+- 強制終了：`kill -9 PID` ＝ `kill -KILL PID` ＝ `kill -s SIGKILL PID`（何も付けないと SIGTERM(15)）
+- `pkill -u taro`＝そのユーザーのプロセスにシグナル、`ps -u taro`＝そのユーザーのプロセスを表示
+- top のキー：**k**＝シグナルを送る、**q**＝終了、**M**＝メモリ順、**P**＝CPU 順、r＝nice 値の変更
+- `uptime` の load average＝直近 **1分・5分・15分** の平均負荷
+- SIGHUP(1)＝端末が切れたとき送られる。デーモンは設定の読み直しに使う
+
 ## ジョブ
 
 **ジョブ** … **シェル単位**で管理されているコマンドなどの処理のまとまり。
@@ -621,6 +666,13 @@ Linuxのディレクトリ構造は **FHS（Filesystem Hierarchy Standard／フ�
 |---|---|
 | `nohup コマンド &` | ログアウトしても処理を続ける（**再接続はできない**） |
 | `screen` / `tmux` | 仮想端末。**デタッチ**（切り離し）してログアウト後も処理が続き、あとから**再アタッチ**できる。切り離しは Ctrl+A → D（screen）／Ctrl+B → D（tmux） |
+
+### 試験の結果から追加（2026-11）
+
+- ジョブ番号は `%1`（`kill %1`、`fg %1`、`bg %1`）。`jobs -l` で PID も表示
+- `screen`：Ctrl+A → d で切り離し、`screen -r` で戻る、`screen -ls` で一覧
+- `tmux`：Ctrl+B → d で切り離し、`tmux attach` で戻る、`tmux ls` で一覧
+- `nohup` の出力はカレントディレクトリの **`nohup.out`**
 
 ## シェルの基本
 
@@ -1134,6 +1186,14 @@ deb http://archive.ubuntu.com/ubuntu focal multiverse
 - 標準ではインストールされていないので `apt-file` パッケージの導入が必要
 - 使用前に **`apt-file update`** でパッケージ情報を更新
 
+### 試験の結果から追加（2026-11）
+
+- `apt-file search ファイル名`＝**未インストールも含めて**そのファイルを含むパッケージ（先に `apt-file update`）。`dpkg -S` はインストール済みだけ
+- `apt list --installed`＝インストール済みの一覧
+- `apt-cache show` / `apt show`＝情報（未インストールも可）、`apt-cache depends`＝依存関係
+- `apt-get -d install`＝ダウンロードだけ、`apt-get -s`＝シミュレート（何も変えない）
+- sources.list の `deb-src`＝ソースパッケージの取得先
+
 ## dpkg（Debian形式）
 
 **パッケージファイル名の構成**
@@ -1166,7 +1226,14 @@ tree_1.7.0-5_amd64.deb
 | `-s` [`--status`] | 指定パッケージの情報を表示 |
 | `--unpack` | パッケージを展開する（インストールはしない） |
 | `--configure` | 展開されたパッケージを構成（設定）する |
-| `--reconfigure` | インストール済みパッケージを再設定する |
+| （別のコマンド）**`dpkg-reconfigure パッケージ名`** | インストール済みパッケージを**再設定**する（dpkg のオプションではない） |
+
+### 試験の結果から追加（2026-11）
+
+- `dpkg -i` には **.deb ファイル**を指定（名前で入れるなら `apt install`）。中では `--unpack` → `--configure` の順
+- `dpkg -c ファイル.deb`＝.deb の中身の一覧、`dpkg -I ファイル.deb`＝.deb の情報
+- `dpkg -r` のあとは設定ファイルが残る（`dpkg -l` では `rc`）
+- 再設定は別のコマンド **`dpkg-reconfigure パッケージ名`**（例：`dpkg-reconfigure tzdata`）
 
 ## YUM（RedHat系）
 
@@ -1188,6 +1255,13 @@ tree_1.7.0-5_amd64.deb
 | `search` | キーワードで検索 |
 | `groups list` | パッケージグループを一覧表示 |
 | `groups install` | 指定グループのパッケージをまとめてインストール |
+
+### 試験の結果から追加（2026-11）
+
+- `yum provides ファイル`＝そのファイルを含むパッケージ（未インストールも）
+- **`yumdownloader パッケージ`**＝.rpm をダウンロードするだけ（dnf なら `dnf download`）
+- `yum list installed`＝インストール済み、`yum remove`（erase）＝削除（delete・purge は無い）、`yum deplist`＝依存の一覧
+- `.repo` の書き方：`[ID]`、`name=`、`baseurl=`、**`enabled=1/0`**（有効／無効）、**`gpgcheck=1`**（署名を確認）、`gpgkey=`
 
 ## RPM
 
@@ -1236,6 +1310,12 @@ bash-5.1.16-1.x86_64.rpm
 | `--changelog` | 変更履歴を表示 |
 
 ※ `-i` は install（インストールモード）と info（`-q` 併用時）で意味が変わるので注意
+
+### 試験の結果から追加（2026-11）
+
+- 未インストールの .rpm を調べるときは **`-p`** を付ける：`rpm -qlp ファイル.rpm`（中身）、`rpm -qip ファイル.rpm`（情報）
+- **`rpm -K ファイル.rpm`**＝署名とダイジェストの確認（整合性）、`rpm -V パッケージ`＝インストール後に変わっていないか
+- `rpm2cpio ファイル.rpm | cpio -idv`＝インストールせずに中身を取り出す
 
 ---
 
@@ -1318,6 +1398,13 @@ bash-5.1.16-1.x86_64.rpm
 
 ※ udev の設定ファイルは **`/etc/udev/rules.d`**。編集でデバイスファイル名を変更できる。
 
+### 試験の結果から追加（2026-11）
+
+- `modinfo`＝モジュールの説明・パラメータ、`rmmod` / `modprobe -r`＝外す
+- `/etc/modprobe.d/*.conf` に `blacklist 名前`＝自動で読み込ませない
+- `lsblk`＝ディスクとパーティションのツリー（`-f` で UUID と種類）
+- D-Bus＝デバイスの接続などをアプリに知らせるメッセージの仕組み（sysfs → udev → D-Bus の順）
+
 ## パーティション
 
 **パーティション** … HDD/SSD内に作成された**論理的な区分け**。パーティションごとに異なるファイルシステムを作成できる。
@@ -1374,6 +1461,12 @@ bash-5.1.16-1.x86_64.rpm
 | `/dev/sda` 〜 `/dev/sdd` | 1〜4番目のHDD・SSD・フラッシュメモリ |
 | **`/dev/sr0`** | 1番目の **CD/DVDドライブ** |
 | **`/dev/st0`** | 1番目の**テープドライブ** |
+
+### 試験の結果から追加（2026-11）
+
+- MBR の種類（ID）：**83**＝Linux、**82**＝スワップ、**8e**＝LVM、5＝拡張
+- GPT はディスクの**先頭と最後**にパーティション情報を持つ
+- LVM の LV は `/dev/VG名/LV名`。`pvcreate` → `vgcreate` → `lvcreate`、広げるときは `lvextend` のあと `resize2fs`（XFS は `xfs_growfs`）
 
 ## パーティションの操作コマンド
 
@@ -1451,6 +1544,12 @@ bash-5.1.16-1.x86_64.rpm
 | `xfs_admin` | パラメータを変更（ボリュームラベルなど） |
 | `xfs_fsr` | **デフラグ**を行う |
 | `xfs_repair` | 検査・修復する |
+
+### 試験の結果から追加（2026-11）
+
+- ラベルの変更：`e2label` / `tune2fs -L`（XFS は `xfs_admin -L`）
+- XFS の検査・修復は `xfs_repair`、`df -T`＝種類つきで使用量
+- VFAT を作る：`mkfs -t vfat`（= `mkfs.vfat`）
 
 ## スワップ領域
 
@@ -1531,6 +1630,14 @@ bash-5.1.16-1.x86_64.rpm
 # umount /data
 # umount -at btrfs
 ```
+
+### 試験の結果から追加（2026-11）
+
+- fstab の **`user`**＝一般ユーザーもマウントできる（リムーバブルは `noauto` と一緒に、`/media` に）
+- `mount -o remount,ro /data`＝マウントしたまま読み取り専用に切り替える
+- 今マウントされているもの：引数なしの `mount`、`/proc/mounts`（fstab は予定でしかない）
+- tmpfs：`mount -t tmpfs -o size=512m tmpfs /mnt/ram`
+- スワップファイル：`dd` で作る → `chmod 600` → `mkswap` → `swapon`
 
 ---
 

@@ -18,842 +18,787 @@ addQuestions([
   {
     id: 1, cat: "1.01",
     q: "GRUB2の設定ファイル /boot/grub/grub.cfg を生成するコマンドはどれか。",
-    choices: ["grub-install", "grub-mkconfig", "grub-set-default", "grub-md5-crypt"],
+    choices: ["grub-editenv", "grub-mkconfig", "grub-probe", "grub-mkpasswd-pbkdf2"],
     answer: [1],
-    exp: "GRUB2では grub.cfg を直接編集せず、/etc/default/grub と /etc/grub.d/ 以下のスクリプトを元に grub-mkconfig（make config＝設定を生成する）で生成する。出力先は -o（output＝出力先）で指定する。Debian系では同等のラッパーである update-grub が使われる。grub-install（install＝導入）はブートローダ本体をMBR等に書き込むコマンド。"
+    exp: "GRUB2 では grub.cfg を直接書き換えず、/etc/default/grub と /etc/grub.d/ のスクリプトを元に grub-mkconfig -o /boot/grub/grub.cfg で作り直す（Debian 系では update-grub でもよい）。grub-editenv は GRUB の環境変数ファイル（前回選んだ項目など）を編集、grub-probe はデバイスやファイルシステムの情報を調べる、grub-mkpasswd-pbkdf2 は GRUB 用のパスワードのハッシュを作る。"
   },
   {
     id: 2, cat: "1.01",
     q: "systemd環境で、現在のデフォルトターゲットを表示するコマンドはどれか。",
-    choices: ["systemctl list-units", "systemctl default", "systemctl get-default", "runlevel"],
+    choices: ["systemctl show-default", "systemctl is-default", "systemctl get-default", "systemctl set-default"],
     answer: [2],
-    exp: "systemctl get-default（default＝既定）でデフォルトターゲット（例: graphical.target）を表示する。変更は systemctl set-default multi-user.target のように行う。実体は /etc/systemd/system/default.target のシンボリックリンク。"
+    exp: "systemctl get-default（get＝取得）で、起動したときに使うターゲット（例：graphical.target）を表示する。変えるときは systemctl set-default multi-user.target のようにターゲットを付けて実行する（中身は /etc/systemd/system/default.target のリンクの付け替え）。show-default や is-default というサブコマンドは無い。"
   },
   {
     id: 3, cat: "1.01",
     q: "systemdのターゲットとSysVinitのランレベルの対応として正しいものはどれか。",
     choices: [
-      "multi-user.target はランレベル5に相当する",
+      "multi-user.target はランレベル1に相当する",
       "graphical.target はランレベル5に相当する",
-      "rescue.target はランレベル6に相当する",
-      "poweroff.target はランレベル1に相当する"
+      "reboot.target はランレベル0に相当する",
+      "emergency.target はランレベル3に相当する"
     ],
     answer: [1],
-    exp: "graphical.target（graphical＝画面あり）≒ ランレベル5、multi-user.target（multi user＝複数ユーザ）≒ ランレベル3、rescue.target（rescue＝救助）≒ ランレベル1、poweroff.target（power off＝電源断）≒ 0、reboot.target（reboot＝再起動）≒ 6。"
+    exp: "対応は poweroff.target ≒ 0、rescue.target ≒ 1（シングルユーザーモード）、multi-user.target ≒ 3（CUI の通常運用）、graphical.target ≒ 5（GUI）、reboot.target ≒ 6。emergency.target は rescue よりさらに最小限の状態（ルートを読み取り専用でマウントするだけ）で、ランレベルの3ではない。"
   },
   {
     id: 4, cat: "1.01",
     q: "カーネルのリングバッファに記録された起動時メッセージを表示するコマンドはどれか。",
-    choices: ["dmesg", "lsmod", "sysctl", "uname -a"],
+    choices: ["dmesg", "last", "uptime", "lsblk"],
     answer: [0],
-    exp: "dmesg（diagnostic message＝診断メッセージ）はカーネルリングバッファの内容を表示し、デバイス認識状況やドライバのエラー確認に使う。-T（Time＝時刻）で日時形式の表示になる。systemd環境では journalctl -k（kernel＝カーネル）でも同じ内容を参照できる。"
+    exp: "dmesg（diagnostic message）はカーネルのリングバッファにたまった起動時のメッセージ（デバイスの認識やドライバのエラー）を表示する（-T で日時の形にする）。systemd なら journalctl -k でも見られる。last はログインの履歴、uptime は起動してからの時間と負荷、lsblk はディスクの一覧。"
   },
   {
     id: 5, cat: "1.01",
     q: "実行ファイル /usr/bin/less が依存する共有ライブラリを一覧表示するコマンドはどれか。",
-    choices: ["ldconfig /usr/bin/less", "ldd /usr/bin/less", "lsof /usr/bin/less", "file /usr/bin/less"],
+    choices: ["strace /usr/bin/less", "ldd /usr/bin/less", "which /usr/bin/less", "nm /usr/bin/less"],
     answer: [1],
-    exp: "ldd（list dynamic dependencies＝動的依存の一覧）はプログラムが必要とする共有ライブラリと、その解決先パスを表示する。'not found' と出た場合はライブラリが不足している。"
+    exp: "ldd（list dynamic dependencies）はプログラムが必要とする共有ライブラリと、実際に使われるファイルの場所を表示する（not found ならライブラリが足りない）。strace はプログラムが呼ぶシステムコールを追いかける、which はコマンドの場所を探す、nm はプログラムの中の関数名などの記号を表示する。"
   },
   {
     id: 6, cat: "1.01",
     q: "ldconfig が作成・更新する共有ライブラリのキャッシュファイルはどれか。",
-    choices: ["/etc/ld.so.conf", "/etc/ld.so.cache", "/lib/modules/modules.dep", "/etc/ldconfig.cache"],
+    choices: ["/etc/ld.so.preload", "/etc/ld.so.cache", "/usr/lib/ld.so.cache", "/etc/ld.so.conf.d/"],
     answer: [1],
-    exp: "ldconfig（library config＝ライブラリ設定）は /etc/ld.so.conf（および /etc/ld.so.conf.d/ 以下）に書かれたディレクトリを走査し、キャッシュ /etc/ld.so.cache を更新する。-p（print＝表示）でキャッシュ内容を確認できる。"
+    exp: "ldconfig は /etc/ld.so.conf（とそこから読む /etc/ld.so.conf.d/ 以下のファイル）に書かれたディレクトリを調べ、キャッシュ /etc/ld.so.cache を作り直す（-p で中身を表示）。/etc/ld.so.conf.d/ は設定を置くディレクトリでキャッシュではない。/etc/ld.so.preload はすべてのプログラムに先に読み込ませるライブラリの指定、/usr/lib/ld.so.cache は無い。"
   },
   {
     id: 7, cat: "1.01",
     q: "一時的に共有ライブラリの検索パスを追加したい。使用する環境変数はどれか。",
-    choices: ["LD_PRELOAD", "LIBRARY_PATH", "LD_LIBRARY_PATH", "PATH"],
+    choices: ["LD_LIBRARY", "LIBPATH", "LD_LIBRARY_PATH", "MANPATH"],
     answer: [2],
-    exp: "LD_LIBRARY_PATH（library path＝ライブラリを探す道）に追加ディレクトリをコロン区切りで指定すると、動的リンカがそのパスも検索する。恒久的な設定は /etc/ld.so.conf.d/ にファイルを置いて ldconfig を実行する。"
+    exp: "LD_LIBRARY_PATH（library path＝ライブラリを探す道）にディレクトリをコロン区切りで書くと、そのときだけ共有ライブラリの検索先に加わる。ずっと使うなら /etc/ld.so.conf.d/ にファイルを置いて ldconfig を実行する。MANPATH はマニュアルを探す場所、LD_LIBRARY や LIBPATH は Linux の動的リンカが見る変数ではない。"
   },
   {
     id: 8, cat: "1.01",
     q: "sshd サービスをシステム起動時に自動起動するよう設定するコマンドはどれか。",
-    choices: ["systemctl start sshd", "systemctl enable sshd", "systemctl status sshd", "systemctl mask sshd"],
+    choices: ["systemctl reload sshd", "systemctl enable sshd", "systemctl unmask sshd", "systemctl is-enabled sshd"],
     answer: [1],
-    exp: "enable（有効にする）は自動起動の設定（ユニットのシンボリックリンク作成）で、その場の起動は行わない。即時起動も同時に行うなら systemctl enable --now sshd（now＝今すぐ）。mask（覆い隠す）は起動を完全に禁止する。"
+    exp: "enable（有効にする）は起動時に自動で起動する設定で、その場では起動しない（すぐ起動もするなら enable --now）。reload は動いているサービスに設定を読み直させるだけ、unmask は mask（起動の禁止）を取り消すだけで自動起動にはならない、is-enabled は自動起動が有効かどうかを表示するだけ。"
   },
   {
     id: 9, cat: "1.01",
     q: "10分後にシステムを再起動するコマンドはどれか。",
-    choices: ["shutdown -r +10", "shutdown -h 10", "shutdown -r now 10", "reboot -t 10"],
+    choices: ["shutdown -r +10", "shutdown -r 10:00", "shutdown -c +10", "shutdown -k +10"],
     answer: [0],
-    exp: "shutdown の時刻指定は「+分」または「hh:mm」。-r（reboot＝再起動）、-h（halt＝停止）、-c（cancel＝取り消し）。shutdown -h +10 なら10分後に停止となる。"
+    exp: "時刻は「+分」（+10 で10分後）か「hh:mm」で指定する。shutdown -r 10:00 は10時ちょうどに再起動する指定で、10分後ではない。-r（reboot）が再起動、-h（halt）が停止、-c（cancel）は予約の取り消し、-k はメッセージを送るだけで実際には止めない。"
   },
   {
     id: 10, cat: "1.01",
     q: "コンテナ型仮想化（Docker など）の説明として正しいものはどれか。",
     choices: [
-      "ゲストOSのカーネルを個別に起動するため起動が遅い",
+      "ゲストOSをまるごとエミュレートするので、どの OS でも動かせる",
       "ホストOSのカーネルを共有するため軽量かつ高速に起動できる",
-      "CPUの仮想化支援機能がないと一切動作しない",
-      "ホストと異なるカーネルを持つOSを自由に実行できる"
+      "コンテナを動かすにはハイパーバイザ型の仮想化ソフトが必要である",
+      "コンテナはホストと別のファイルシステムを持つことができない"
     ],
     answer: [1],
-    exp: "コンテナはホストのカーネルを共有し、名前空間とcgroupsでプロセスやリソースを分離する。ゲストOSの起動が不要なため軽量。半面、ホストのカーネルに依存するので異なるカーネルのOSは動かせない。"
+    exp: "コンテナはホストのカーネルを共有し、名前空間（namespace）と cgroups でプロセスやリソースを分けるだけなので、OS を起動する必要がなく軽くて速い。そのかわりホストと違うカーネルの OS（Linux 上の Windows など）は動かせない。ハイパーバイザは要らず、コンテナごとに独自のファイルシステム（イメージ）を持つ。"
   },
   {
     id: 11, cat: "1.01",
     q: "Linuxカーネルに組み込まれている仮想化機構（ハイパーバイザ）はどれか。",
-    choices: ["KVM", "VMware ESXi", "Hyper-V", "LXC"],
+    choices: ["KVM", "VirtualBox", "Docker", "Xen"],
     answer: [0],
-    exp: "KVM（Kernel-based Virtual Machine＝カーネル内蔵の仮想マシン）はLinuxカーネルのモジュールとして動作する完全仮想化機構で、CPUの仮想化支援機能（Intel VT-x / AMD-V）を利用する。LXC（LinuX Container）はコンテナ型仮想化。"
+    exp: "KVM（Kernel-based Virtual Machine）は Linux カーネルのモジュールとして入っている仮想化の仕組みで、CPU の仮想化支援機能（Intel VT-x / AMD-V）を使う。VirtualBox は OS の上にアプリとして入れるホストOS型、Docker はコンテナエンジン、Xen はカーネルの外で動く別のハイパーバイザ。"
   },
   {
     id: 12, cat: "1.01",
     q: "SysVinitでデフォルトランレベルを定義している設定ファイルはどれか。",
-    choices: ["/etc/init.d/rc", "/etc/inittab", "/etc/rc.local", "/etc/default/runlevel"],
+    choices: ["/etc/rc.d/rc.sysinit", "/etc/inittab", "/etc/systemd/system/default.target", "/etc/sysconfig/init"],
     answer: [1],
-    exp: "/etc/inittab（init table＝initの設定表）の 'id:3:initdefault:' の行でデフォルトランレベルを指定する。systemd環境ではこのファイルは使われず、default.target で指定する。"
+    exp: "SysVinit では /etc/inittab（init table）の id:3:initdefault: のような行で起動時のランレベルを決める。/etc/systemd/system/default.target は systemd で起動時のターゲットを決めるもので SysVinit では使わない。rc.sysinit は起動の最初に動く初期化スクリプト、/etc/sysconfig/init は起動時の表示などの細かい設定。"
   },
   {
     id: 13, cat: "1.01",
     q: "systemd環境で、今回の起動以降のログのみをjournaldから表示するコマンドはどれか。",
-    choices: ["journalctl -f", "journalctl -b", "journalctl -u", "journalctl -r"],
+    choices: ["journalctl -n", "journalctl -b", "journalctl -e", "journalctl -p"],
     answer: [1],
-    exp: "-b（boot＝起動）は現在のブート以降のログを表示する（-b -1 で前回起動時）。-f（follow＝追いかける）は追尾表示、-u（unit＝ユニット）はサービス指定、-r（reverse＝逆）は新しい順、-k（kernel＝カーネル）はカーネルメッセージのみ。"
+    exp: "-b（boot）は今回の起動以降のログだけを表示する（-b -1 なら前回の起動）。-n（number）は最後の数行だけ、-e（end）は最後のほうへ飛んで表示、-p（priority）は err など重要度で絞り込む。ほかに -f（follow）で追いかけて表示、-u（unit）でサービスを指定、-k でカーネルのメッセージ、-r で新しい順。"
   },
   {
     id: 14, cat: "1.01",
     q: "現在のシステムを直ちにグラフィカルモードのターゲットへ切り替えるコマンドはどれか。",
     choices: [
-      "systemctl set-default graphical.target",
+      "systemctl get-default graphical.target",
       "systemctl isolate graphical.target",
-      "systemctl enable graphical.target",
-      "systemctl reload graphical.target"
+      "systemctl mask graphical.target",
+      "systemctl status graphical.target"
     ],
     answer: [1],
-    exp: "isolate（隔離＝そこだけにする）は指定ターゲットに属さないユニットを停止し、そのターゲットへ即座に移行する（telinit 相当）。set-default（default＝既定）は次回起動時のデフォルトを変えるだけで、現在の状態は変わらない。"
+    exp: "isolate（そこだけにする）は指定したターゲットに要らないユニットを止め、すぐにそのターゲットへ切り替える（昔の telinit 5 にあたる）。get-default は起動時のターゲットを表示するだけで引数は取らない、mask はそのユニットを起動できなくする、status は状態の表示。次回から GUI で起動させるなら set-default graphical.target。"
   },
   {
     id: 15, cat: "1.01",
     q: "クラウドのサービスモデルのうち、OSより下（サーバ、ストレージ、ネットワーク）が提供され、利用者がOSやミドルウェアを管理するものはどれか。",
-    choices: ["SaaS", "PaaS", "IaaS", "DaaS"],
+    choices: ["FaaS", "SaaS", "IaaS", "PaaS"],
     answer: [2],
-    exp: "IaaS（Infrastructure as a Service＝基盤の提供）はインフラを提供し、OS以上は利用者の管理範囲。PaaS（Platform＝実行基盤）はアプリ実行基盤まで、SaaS（Software＝アプリ）はアプリケーションそのものを提供する。"
+    exp: "IaaS（Infrastructure as a Service）はサーバ・ストレージ・ネットワークという基盤を提供し、OS から上は利用者が管理する。PaaS（Platform）はアプリを動かす実行環境（OS やミドルウェア）まで、SaaS（Software）はアプリそのものを提供する。FaaS（Function）は関数（短いプログラム）を置くだけで動かせるサービス。"
   },
 
   /* ============ 1.02 ファイル・ディレクトリの操作と管理 ============ */
   {
     id: 16, cat: "1.02",
     q: "FHSにおいて、システム起動やシングルユーザーモードでの復旧に必要な基本コマンドが置かれるディレクトリはどれか。",
-    choices: ["/usr/bin", "/bin", "/opt", "/usr/local/bin"],
+    choices: ["/usr/share", "/bin", "/lib", "/boot"],
     answer: [1],
-    exp: "/bin（binary＝実行ファイル）は一般ユーザーも使う基本コマンドで、/usr がマウントされていなくても使える必要がある。/sbin（system binary）は管理者用の必須コマンド。/usr/bin は起動に必須でない一般コマンド、/opt（optional＝追加）は追加アプリケーション用。"
+    exp: "/bin（binary）は ls や cp など一般ユーザーも使う基本のコマンドで、/usr がマウントされていない復旧時にも使える必要がある（管理者用は /sbin）。/lib はそれらのコマンドが使う基本の共有ライブラリとカーネルモジュール、/boot はカーネルやブートローダーのファイル、/usr/share はマニュアルなど機種に依存しない共有データ。"
   },
   {
     id: 17, cat: "1.02",
     q: "ログファイルやメールスプールなど、稼働中に内容が変化するデータを格納するディレクトリはどれか。",
-    choices: ["/etc", "/var", "/usr", "/srv"],
+    choices: ["/opt", "/var", "/boot", "/lib"],
     answer: [1],
-    exp: "/var（variable＝可変）は書き換わるデータ用で、/var/log、/var/spool、/var/tmp などを含む。/usr は共有可能かつ読み取り専用にできる静的データ、/etc はそのホスト固有の設定ファイル。"
+    exp: "/var（variable＝変わるもの）は動いている間に書き換わるデータの置き場所で、/var/log（ログ）、/var/spool（メールや印刷の待ち行列）、/var/cache、/var/lib などがある。/opt は追加のアプリケーション、/boot は起動に使うカーネルなど、/lib は基本の共有ライブラリ。"
   },
   {
     id: 18, cat: "1.02",
     q: "ディレクトリ data を gzip 圧縮したアーカイブ data.tar.gz として作成するコマンドはどれか。",
     choices: [
-      "tar cvf data.tar.gz data",
+      "tar cjvf data.tar.gz data",
       "tar czvf data.tar.gz data",
-      "tar xzvf data.tar.gz data",
-      "tar tzvf data.tar.gz data"
+      "tar cJvf data.tar.gz data",
+      "tar czvf data data.tar.gz"
     ],
     answer: [1],
-    exp: "c（create＝作成）、z（gZip＝gzip圧縮）、v（verbose＝おしゃべり／経過表示）、f（file＝ファイル名指定。最後に書く）。bzip2 は j、xz は大文字の J を使う。x（extract＝取り出す）は展開、t（table of contents＝目次）は内容一覧。"
+    exp: "c（create＝作成）、z（gzip）、v（verbose＝経過を表示）、f（file＝アーカイブのファイル名。直後に書く）。f のすぐ後ろが作るアーカイブの名前、その後ろがまとめる対象なので順番を逆にしてはいけない。j は bzip2（.tar.bz2）、大文字の J は xz（.tar.xz）。"
   },
   {
     id: 19, cat: "1.02",
     q: "アーカイブ backup.tar.xz を展開するコマンドとして適切なものはどれか。",
-    choices: [
-      "tar cJf backup.tar.xz",
-      "tar xjf backup.tar.xz",
-      "tar xJf backup.tar.xz",
-      "tar xzf backup.tar.xz"
-    ],
+    choices: ["tar tJf backup.tar.xz", "tar xZf backup.tar.xz", "tar xJf backup.tar.xz", "tar cxf backup.tar.xz"],
     answer: [2],
-    exp: "xz 圧縮は大文字の J、bzip2 は小文字の j、gzip は z。x（extract＝取り出す）が展開、f（file＝ファイル名）が対象の指定。なお近年のGNU tarは圧縮形式を自動判別するため tar xf backup.tar.xz でも展開できる。"
+    exp: "x（extract＝取り出す）で展開、J（大文字）で xz、f でファイル名を指定する。t は中身の一覧を出すだけで展開しない。大文字の Z は古い compress 形式（.Z）。c（作成）と x（展開）は同時に使えない。最近の GNU tar は圧縮の種類を自動で判別するので tar xf backup.tar.xz でも展開できる。"
   },
   {
     id: 20, cat: "1.02",
     q: "umask が 022 に設定されているとき、新規に作成される通常ファイルのパーミッションはどれか。",
-    choices: ["755", "644", "666", "600"],
+    choices: ["622", "644", "744", "664"],
     answer: [1],
-    exp: "umask（mask＝覆い隠す）は基準値から取り除く値。ファイルの基準値は666なので 666-022=644。ディレクトリは基準値777なので 777-022=755 となる。ファイルに実行権が自動付与されることはない。-S（Symbolic＝記号で）を付けると rwxr-xr-x 形式で表示される。"
+    exp: "umask（mask＝覆い隠す）は基準値から取り除く権限。ファイルの基準値は 666 なので、022（グループとその他の w）を取り除いて 644（rw-r--r--）。ディレクトリは 777 から取り除いて 755。ファイルに実行権が自動で付くことはない（744 にはならない）。664 になるのは umask 002 のとき。"
   },
   {
     id: 21, cat: "1.02",
     q: "ファイル prog に対して SUID を設定するコマンドはどれか。",
-    choices: ["chmod 1755 prog", "chmod 2755 prog", "chmod 4755 prog", "chmod 755 prog"],
+    choices: ["chmod u+t prog", "chmod g+s prog", "chmod 4755 prog", "chmod o+s prog"],
     answer: [2],
-    exp: "特殊なパーミッションビットは4桁目で表し、4=SUID（Set User ID＝所有者権限で実行）、2=SGID（Set Group ID）、1=スティッキービット（sTicky＝粘着）。chmod u+s prog（u=user、s=SUID）と同じ。SUIDが付いた実行ファイルは、実行時にファイル所有者の権限で動作する。"
+    exp: "特殊なビットは4桁目で表し、4＝SUID（Set User ID）、2＝SGID（Set Group ID）、1＝スティッキービット。4755 は SUID＋rwxr-xr-x（記号なら chmod u+s prog）。g+s は SGID、t（u+t や +t）はスティッキービット。o+s はその他に s を付けようとしても意味が無い。SUID が付いた実行ファイルは、実行するとファイルの所有者の権限で動く。"
   },
   {
     id: 22, cat: "1.02",
     q: "/tmp のようにディレクトリへ設定すると、ファイルの所有者と root 以外はそのファイルを削除できなくなる仕組みはどれか。",
-    choices: ["SUID", "SGID", "スティッキービット", "umask"],
+    choices: ["noexec マウントオプション", "ACL（アクセス制御リスト）", "スティッキービット", "chattr +i（変更不可の属性）"],
     answer: [2],
-    exp: "スティッキービット（sTicky＝粘着、chmod 1777 または chmod +t）を設定すると、書き込み権があってもファイル所有者以外は削除・名前変更ができない。ls -ld（-l＝long 詳細、-d＝directory ディレクトリ自体）では末尾が t と表示される（drwxrwxrwt）。"
+    exp: "スティッキービット（chmod 1777 や chmod +t）をディレクトリに付けると、書き込み権があっても、ファイルの所有者（とディレクトリの所有者・root）以外はそのファイルを消したり名前を変えたりできない。ls -ld では末尾が t（drwxrwxrwt）。noexec はそのファイルシステムでの実行を禁止する、ACL はユーザーごとに細かく権限を足す、chattr +i は所有者や root でさえ変更・削除できなくする属性。"
   },
   {
     id: 23, cat: "1.02",
     q: "ディレクトリに SGID を設定した場合の効果として正しいものはどれか。",
     choices: [
       "そのディレクトリ内に作成されたファイルの所有グループがディレクトリのグループになる",
-      "そのディレクトリ内のファイルを所有者以外が削除できなくなる",
-      "そのディレクトリ内の実行ファイルが root 権限で実行される",
-      "そのディレクトリが他のユーザーから見えなくなる"
+      "そのディレクトリ内で実行したプログラムが、そのグループの権限で動く",
+      "そのディレクトリに書き込めるのが、所有グループのメンバーだけになる",
+      "新しく作ったファイルの所有者が、ディレクトリの所有者になる"
     ],
     answer: [0],
-    exp: "ディレクトリのSGID（Set Group ID、chmod g+s または 2775）は、内部で作成されるファイルの所有グループを親ディレクトリのグループに継承させる。グループ共有ディレクトリの運用で使われる。"
+    exp: "ディレクトリの SGID（chmod g+s や 2775）は、中に作られたファイルやディレクトリの所有グループを、作った人のグループではなく親ディレクトリのグループにする。グループで共有するディレクトリに使う。グループの権限で動くのは実行ファイルに SGID を付けたとき。書き込みの可否はふつうのパーミッションで決まり、所有者が変わることはない。"
   },
   {
     id: 24, cat: "1.02",
     q: "ハードリンクに関する説明として正しいものを2つ選べ。",
-    choices: [
-      "元ファイルと同じiノード番号を持つ",
-      "異なるファイルシステム上にも作成できる",
-      "一般ユーザーはディレクトリに対して作成できない",
-      "リンク元を削除するとリンクは無効になる"
-    ],
+    choices: ["元ファイルと同じiノード番号を持つ", "ls -l の先頭の文字が l になる", "一般ユーザーはディレクトリに対して作成できない", "ln -s で作成する"],
     answer: [0, 2],
-    exp: "ハードリンクは同一iノードへの別名なので、同じファイルシステム内にしか作れず、ディレクトリには（一般ユーザーは）作成できない。元の名前を削除してもiノードは残るため内容は失われない。シンボリックリンク（ln -s、symbolic＝別名）は別ファイルシステム可・ディレクトリ可だが、リンク先削除でリンク切れになる。"
+    exp: "ハードリンクは同じ iノードに付けた別の名前なので、iノード番号が同じで、同じファイルシステムの中にしか作れず、ディレクトリには作れない。ls -l では通常ファイルと同じ - と表示され（区別は ls -i で）、リンク数が増える。ln -s で作り、先頭が l になるのはシンボリックリンク。"
   },
   {
     id: 25, cat: "1.02",
     q: "/etc/hosts へのシンボリックリンク myhosts をカレントディレクトリに作成するコマンドはどれか。",
     choices: [
-      "ln /etc/hosts myhosts",
+      "ln -l /etc/hosts myhosts",
       "ln -s /etc/hosts myhosts",
-      "ln -s myhosts /etc/hosts",
-      "link /etc/hosts myhosts"
+      "ln -s myhosts -> /etc/hosts",
+      "mklink /etc/hosts myhosts"
     ],
     answer: [1],
-    exp: "ln -s（symbolic＝別名）リンク先 リンク名 の順で指定する。-s を付けなければハードリンクになる。-f（force＝強制）は同名のリンクがあれば作り直す。"
+    exp: "ln -s（symbolic）リンク元（指す先） リンク名 の順に書く（cp や mv と同じく「元 → 先」の順）。ln に -l は無い。-> は ls -l の表示に出てくる記号で、コマンドに書くものではない。mklink は Windows のコマンド。-s を付けなければハードリンクになる。"
   },
   {
     id: 26, cat: "1.02",
     q: "/home 以下から、サイズが100MBを超えるファイルを検索するコマンドはどれか。",
-    choices: [
-      "find /home -size +100M",
-      "find /home -size 100M",
-      "find /home -size -100M",
-      "find /home -maxsize 100M"
-    ],
+    choices: ["find /home -size +100M", "find /home -size >100M", "find /home -size +100m", "find /home -min-size 100M"],
     answer: [0],
-    exp: "-size（size＝サイズ）の指定で + は「より大きい」、- は「より小さい」、符号なしは「ちょうど」。単位は c（characters＝バイト）、k、M、G。デフォルト単位はブロック(512バイト)。"
+    exp: "-size（サイズ）は + が「より大きい」、- が「より小さい」、符号なしが「ちょうど」。単位は c（バイト）、k（キロ）、M（メガ）、G（ギガ）で、M と G は大文字（小文字の m は使えない）。何も付けないと512バイトのブロック単位。> はシェルのリダイレクトになってしまう。-min-size という指定は無い。"
   },
   {
     id: 27, cat: "1.02",
     q: "/var/log 以下で30日より前に更新されたファイルを削除する find コマンドはどれか。",
     choices: [
       "find /var/log -mtime +30 -delete",
-      "find /var/log -mtime -30 -delete",
-      "find /var/log -atime +30 -exec rm {}",
-      "find /var/log -ctime 30 -remove"
+      "find /var/log -mtime 30 -delete",
+      "find /var/log -mmin +30 -delete",
+      "find /var/log -newer 30 -delete"
     ],
     answer: [0],
-    exp: "-mtime（modify time＝更新時刻）+30 は「最終更新が30日より前」を意味する。-atime（access time＝アクセス時刻）は最終アクセス、-ctime（change time＝変更時刻）はiノード情報の最終変更。-delete（削除）の代わりに -exec（execute＝実行）を使う場合は末尾に \\; が必要（-exec rm {} \\;）。"
+    exp: "-mtime（modify time＝更新日時）は日単位で、+30 が「30日より前」、30 が「ちょうど30日前」、-30 が「30日以内」。-mmin は分単位なので +30 は「30分より前」になる。-newer はファイル名を指定して「そのファイルより新しい」を探すもので、数字は取らない。-delete の代わりに -exec rm {} \\; でもよい。"
   },
   {
     id: 28, cat: "1.02",
     q: "ファイルの所有者を user1、所有グループを staff に同時に変更するコマンドはどれか。",
-    choices: [
-      "chown user1.staff file",
-      "chown user1:staff file",
-      "chgrp user1:staff file",
-      "chmod user1:staff file"
-    ],
+    choices: ["chown staff:user1 file", "chown user1:staff file", "chown -g staff user1 file", "chgrp staff:user1 file"],
     answer: [1],
-    exp: "chown（change owner＝所有者を変える）ユーザ:グループ ファイル で同時に変更できる（ドット区切りも歴史的に使えるが、現在はコロンが標準）。グループのみなら chown :staff file または chgrp（change group）staff file。-R（Recursive＝再帰的）で配下すべてに適用する。"
+    exp: "chown（change owner）所有者:グループ ファイル の順で、所有者とグループを一度に変えられる（逆に書くと staff というユーザーにしようとする）。グループだけなら chown :staff file か chgrp staff file。chown に -g は無く、chgrp はグループ名だけを取る。-R でディレクトリの中までまとめて変える。"
   },
   {
     id: 29, cat: "1.02",
     q: "タイムスタンプや所有者などの属性を保持したままファイルをコピーするオプションはどれか。",
-    choices: ["cp -r", "cp -p", "cp -f", "cp -l"],
+    choices: ["cp -i", "cp -p", "cp -s", "cp -u"],
     answer: [1],
-    exp: "-p（preserve＝保つ）はモード・所有者・タイムスタンプを保持する。-a（archive＝保管）は -dR --preserve=all 相当で、再帰＋属性保持＋シンボリックリンク保持をまとめて行う。-r / -R（recursive＝再帰的）はディレクトリごとのコピー、-l（link＝リンク）はハードリンクの作成。"
+    exp: "-p（preserve＝保つ）はパーミッション・所有者・タイムスタンプを元のまま保ってコピーする。-a（archive）はこれに再帰的なコピーなどを足したもの。-i（interactive）は上書きの前に確認する、-s（symbolic-link）はコピーの代わりにシンボリックリンクを作る、-u（update）はコピー先より新しいときだけコピーする。"
   },
   {
     id: 30, cat: "1.02",
     q: "存在しない中間ディレクトリも含めて /tmp/a/b/c を一度に作成するコマンドはどれか。",
-    choices: ["mkdir -r /tmp/a/b/c", "mkdir -p /tmp/a/b/c", "mkdir -m /tmp/a/b/c", "mkdir --force /tmp/a/b/c"],
+    choices: ["mkdir -R /tmp/a/b/c", "mkdir -p /tmp/a/b/c", "mkdir -v /tmp/a/b/c", "mkdir -a /tmp/a/b/c"],
     answer: [1],
-    exp: "-p（parents＝親も）は必要な親ディレクトリを併せて作成し、既に存在してもエラーにしない。-m（mode＝モード）はパーミッションを指定して作成する。"
+    exp: "-p（parents＝親も）は途中の親ディレクトリも一緒に作り、すでにあってもエラーにしない。mkdir に -R や -a は無い。-v（verbose）は作ったディレクトリを表示するだけで、親が無ければ失敗する。権限を決めて作るなら -m（mode）。"
   },
   {
     id: 31, cat: "1.02",
     q: "既存ファイル report.txt のタイムスタンプのみを現在時刻に更新するコマンドはどれか。",
-    choices: ["touch report.txt", "cat > report.txt", "echo > report.txt", "stat report.txt"],
+    choices: ["touch report.txt", "ls -lt report.txt", "date > report.txt", "file report.txt"],
     answer: [0],
-    exp: "touch（触る）は存在するファイルのタイムスタンプを現在時刻に更新し、存在しなければ空ファイルを作成する。-t（time＝時刻）で任意の日時を、-r（reference＝参照）で別ファイルと同じ日時を指定できる。-c（no-create＝作らない）を付けると新規作成しない。> によるリダイレクトは中身を消してしまうので誤り。"
+    exp: "touch は、あるファイルなら中身はそのままでタイムスタンプを今の時刻にし、無ければ空のファイルを作る（-t で日時を指定、-r で別のファイルと同じ日時、-c で新しく作らない）。ls -lt は更新時刻の順に表示するだけ、file は種類を調べるだけ。date > report.txt は中身を日付で上書きしてしまう。"
   },
   {
     id: 32, cat: "1.02",
     q: "ファイルの種類（テキスト、実行形式、圧縮形式など）を調べるコマンドはどれか。",
-    choices: ["stat", "file", "type", "which"],
+    choices: ["wc", "file", "od", "du"],
     answer: [1],
-    exp: "file（種類）はファイルの内容（マジックナンバー）から種類を判定する。stat（status＝状態）はiノード情報やタイムスタンプ、type（種別）はシェルがコマンドをどう解釈するか、which（どれ？）はコマンドの絶対パスを表示する。"
+    exp: "file はファイルの先頭の決まった値（マジックナンバー）などから、テキスト・実行形式（ELF）・gzip 圧縮などの種類を判定する。wc は行数・単語数・バイト数を数える、od は中身を8進数や16進数で表示する、du は使っている容量を表示する。"
   },
   {
     id: 33, cat: "1.02",
     q: "カレントディレクトリ以下の .conf ファイルだけをまとめて /backup にコピーしたい。空白を含むファイル名でも安全に動作する組み合わせはどれか。",
     choices: [
-      "find . -name '*.conf' | xargs cp -t /backup",
+      "find . -name '*.conf' -print0 | xargs cp -t /backup",
       "find . -name '*.conf' -print0 | xargs -0 cp -t /backup",
-      "find . -name '*.conf' -exec cp {} /backup",
-      "ls *.conf | cp -t /backup"
+      "find . -name *.conf | xargs -0 cp -t /backup",
+      "cp $(find . -name '*.conf') /backup"
     ],
     answer: [1],
-    exp: "find の -print0（NUL区切りで出力）と xargs の -0（NUL区切りで受け取る）を組み合わせるとNUL文字区切りになり、空白や改行を含むファイル名でも正しく処理できる。cp -t（target＝宛先）は先にコピー先を指定するオプション。-exec（execute＝実行）を使う場合は末尾の \\; が必須。"
+    exp: "find の -print0（区切りを NUL 文字にして出力）と xargs の -0（NUL 区切りで受け取る）は必ず組にして使う。片方だけでは区切りが合わない。'*.conf' を引用符で囲まないと、find に渡る前にシェルがカレントディレクトリのファイル名に展開してしまう。$( ) で受け取ると空白でファイル名が分かれてしまう。cp -t（target）は先にコピー先を書く指定。"
   },
 
   /* ============ 1.03 GNUとUnixのコマンド ============ */
   {
     id: 34, cat: "1.03",
     q: "シェル変数を環境変数に昇格させ、子プロセスへ引き継ぐコマンドはどれか。",
-    choices: ["set", "export", "env", "declare -r"],
+    choices: ["unset", "export", "source", "alias"],
     answer: [1],
-    exp: "export（輸出する）VAR で環境変数となり、そのシェルから起動されるプロセスへ引き継がれる。set（設定一式）はシェル変数を含む全変数の表示やシェルオプション設定、env（environment＝環境）は環境変数の表示や一時的な環境変更でのコマンド実行に使う。"
+    exp: "export（輸出する）を付けるとシェル変数が環境変数になり、そのシェルから起動したコマンド（子プロセス）にも引き継がれる（export VAR=値 と一度に書いてもよい）。unset は変数を削除、source はスクリプトを今のシェルで読み込む、alias はコマンドの別名を作る。"
   },
   {
     id: 35, cat: "1.03",
     q: "現在設定されている環境変数のみを一覧表示するコマンドとして適切なものを2つ選べ。",
-    choices: ["env", "set", "printenv", "unset"],
+    choices: ["env", "declare", "printenv", "export -n"],
     answer: [0, 2],
-    exp: "env（environment＝環境）と printenv（print environment＝環境を表示）は環境変数のみを表示する。set（設定一式）は環境変数に加えてシェル変数やシェル関数も表示する。unset（un-set＝設定解除）は変数の削除。"
+    exp: "env（environment）と printenv（print environment）は環境変数だけを表示する（printenv HOME のように1つだけも出せる）。declare（引数なし）や set はシェル変数や関数まで含めて全部を表示する。export -n 変数名 は環境変数から外してシェル変数に戻すもの。"
   },
   {
     id: 36, cat: "1.03",
     q: "シェルスクリプト setup.sh を、現在のシェルの環境に反映させる形で実行する方法はどれか。",
-    choices: ["./setup.sh", "bash setup.sh", "source setup.sh", "exec setup.sh"],
+    choices: ["sh setup.sh", "export setup.sh", "source setup.sh", "nohup setup.sh"],
     answer: [2],
-    exp: "source（源から読む。または . ）はサブシェルを起動せずカレントシェルでスクリプトを読み込むため、スクリプト内で設定した変数がそのまま残る。./setup.sh や bash setup.sh はサブシェルで実行されるので設定は残らない。"
+    exp: "source（または .）はサブシェルを起動せず、今のシェルでスクリプトを読み込んで実行するので、スクリプトで設定した変数やエイリアスがそのまま残る。sh setup.sh や ./setup.sh は別のシェル（子プロセス）で動くので、終わると設定は消える。export は変数を環境変数にするコマンド、nohup はログアウトしても実行を続けさせるコマンド。"
   },
   {
     id: 37, cat: "1.03",
     q: "コマンドの標準エラー出力のみを error.log に書き出すリダイレクトはどれか。",
-    choices: ["cmd > error.log", "cmd 2> error.log", "cmd >> error.log", "cmd 1> error.log"],
+    choices: ["cmd &> error.log", "cmd 2> error.log", "cmd 2< error.log", "cmd | error.log"],
     answer: [1],
-    exp: "ファイルディスクリプタは 0=標準入力（stdin）、1=標準出力（stdout）、2=標準エラー出力（stderr）。2>（error output＝エラー出力）で標準エラーのみをリダイレクトする。追記する場合は 2>>（append＝追記）を使う。"
+    exp: "番号は 0＝標準入力、1＝標準出力、2＝標準エラー出力。2> で標準エラー出力だけをファイルに書き出す（追記なら 2>>）。&> は標準出力と標準エラーの両方をまとめて書き出す。2< は入力の向きなので書き出しにならない。| はコマンドにつなぐもので、ファイル名は書けない。"
   },
   {
     id: 38, cat: "1.03",
     q: "標準出力と標準エラー出力の両方を all.log にまとめて出力する書き方はどれか。",
-    choices: [
-      "cmd > all.log 2>&1",
-      "cmd 2>&1 > all.log",
-      "cmd > all.log 1>&2",
-      "cmd 2> all.log 1>&1"
-    ],
+    choices: ["cmd > all.log 2>&1", "cmd 2>&1 all.log", "cmd > all.log &2", "cmd | all.log 2>&1"],
     answer: [0],
-    exp: "先に標準出力をファイルへ向け、その後 2>&1（2番を1番と同じ先へ）で標準エラーを標準出力と同じ先へ複製する。順序を逆にすると、標準エラーは画面のまま残る。bashなら cmd &> all.log（both＝両方）とも書ける。"
+    exp: "先に > all.log で標準出力をファイルに向け、そのあと 2>&1（2番を1番と同じ先へ）で標準エラーも同じファイルに向ける。2>&1 のあとにファイル名を書くと、ファイル名はコマンドの引数になってしまう。&2 だけでは標準エラーを指す書き方にならず、| の後ろにはコマンドを書く。bash なら cmd &> all.log でもよい。"
   },
   {
     id: 39, cat: "1.03",
     q: "コマンドの出力を画面に表示しつつ、同時にファイルにも保存するコマンドはどれか。",
-    choices: ["tee", "split", "cat", "xargs"],
+    choices: ["tee", "paste", "echo", "less"],
     answer: [0],
-    exp: "cmd | tee out.txt（tee＝T字管で分岐）で標準出力への表示とファイル保存を同時に行う。追記する場合は tee -a（append＝追記）を使う。"
+    exp: "cmd | tee out.txt（tee＝T字の管）は受け取った出力を画面とファイルの両方に流す（-a で追記）。paste はファイルを横に並べる、echo は引数の文字列を表示する、less は画面に1ページずつ表示するだけでファイルには保存しない。"
   },
   {
     id: 40, cat: "1.03",
     q: "/etc/passwd からユーザー名（1番目のフィールド）だけを取り出すコマンドはどれか。",
-    choices: [
-      "cut -d: -f1 /etc/passwd",
-      "cut -c1 /etc/passwd",
-      "cut -f1 /etc/passwd",
-      "cut -d: -c1 /etc/passwd"
-    ],
+    choices: ["cut -d: -f1 /etc/passwd", "cut -d: -f0 /etc/passwd", "cut -t: -f1 /etc/passwd", "cut -d, -f1 /etc/passwd"],
     answer: [0],
-    exp: "-d（delimiter＝区切り文字）で区切り文字、-f（field＝フィールド）でフィールド番号を指定する。-d を省略するとタブ区切りとみなされる。-c（character＝文字位置）は文字位置での切り出し。"
+    exp: "-d（delimiter＝区切り文字）で : を指定し、-f（field）で何番目の欄を取り出すかを指定する。欄の番号は1から数えるので -f0 はエラー。区切り文字を -t で指定するのは sort。/etc/passwd は : 区切りなので , では区切れず行全体が出る。-c は何文字目かで切り出す指定。"
   },
   {
     id: 41, cat: "1.03",
     q: "uniq コマンドの説明として正しいものはどれか。",
-    choices: [
-      "ファイル全体から重複行をすべて取り除く",
-      "連続して並んでいる重複行のみをまとめる",
-      "重複行を数えるには -n オプションを使う",
-      "自動的にソートしてから重複を除去する"
-    ],
+    choices: ["重複した行だけを表示するには -c を使う", "連続して並んでいる重複行のみをまとめる", "大文字と小文字は区別せずに比べる", "2つのファイルの共通の行を表示する"],
     answer: [1],
-    exp: "uniq（unique＝一意）は隣接する重複行しか処理しないため、通常は sort と組み合わせて sort file | uniq とする。出現回数を表示するのは -c（count＝数える）、重複行のみ表示は -d（duplicated＝重複した）、重複しない行のみは -u（unique＝唯一）。"
+    exp: "uniq（unique）は隣り合った同じ行だけをまとめるので、ふつうは sort file | uniq のように先に並べ替える。-c（count）は回数を付けて表示、-d（duplicated）は重複した行だけ、-u（unique）は重複しない行だけ、-i で大文字・小文字を区別しない（既定では区別する）。2つのファイルの共通行を出すのは comm。"
   },
   {
     id: 42, cat: "1.03",
     q: "数値として大きい順に並べ替えるコマンドはどれか。",
-    choices: ["sort -n", "sort -nr", "sort -r", "sort -k"],
+    choices: ["sort -u", "sort -nr", "sort -nu", "sort -f"],
     answer: [1],
-    exp: "-n（numeric＝数値）は数値として比較、-r（reverse＝逆）は逆順。両方指定して降順の数値ソートになる。-k（key＝キー）はソートキーとなるフィールドの指定、-t（terminator＝区切り）は区切り文字、-u（unique＝一意）は重複除去。"
+    exp: "-n（numeric）で数値として比べ、-r（reverse）で逆順にすると大きい順になる（-rn でも同じ）。-u（unique）は同じ行を1つにまとめる、-nu は数値の小さい順で重複を除く、-f（fold）は大文字・小文字を区別しない。-n が無いと 10 が 9 より前に来る（文字の順）。"
   },
   {
     id: 43, cat: "1.03",
     q: "ファイル中の小文字をすべて大文字に変換するコマンドはどれか。",
-    choices: [
-      "tr 'a-z' 'A-Z' < file.txt",
-      "tr file.txt 'a-z' 'A-Z'",
-      "sed 'a-z/A-Z' file.txt",
-      "cut -u file.txt"
-    ],
+    choices: ["tr 'a-z' 'A-Z' < file.txt", "tr -u file.txt", "sed 's/a-z/A-Z/' file.txt", "tr 'A-Z' 'a-z' < file.txt"],
     answer: [0],
-    exp: "tr（translate＝変換）はファイル名を引数に取らず標準入力のみを処理するため、リダイレクトかパイプで渡す。-d（delete＝削除）で文字削除、-s（squeeze＝圧縮）で連続文字の圧縮ができる。"
+    exp: "tr（translate）は1つ目の文字の集まりを2つ目に置き換える。ファイル名は引数に取らず標準入力から読むので、< やパイプで渡す。'A-Z' 'a-z' の順に書くと逆に小文字にしてしまう。tr に -u は無い。sed の s/a-z/A-Z/ は「a-z」という文字列を「A-Z」に置き換えるだけ。-d で削除、-s で連続した文字をまとめる。"
   },
   {
     id: 44, cat: "1.03",
     q: "file.txt 内のすべての 'apple' を 'orange' に置換して表示するコマンドはどれか。",
     choices: [
-      "sed 's/apple/orange/' file.txt",
+      "sed 's/orange/apple/g' file.txt",
       "sed 's/apple/orange/g' file.txt",
-      "sed '/apple/orange/g' file.txt",
-      "sed -e 'apple=orange' file.txt"
+      "sed 'g/apple/orange/' file.txt",
+      "sed -n 's/apple/orange/g' file.txt"
     ],
     answer: [1],
-    exp: "s（substitute＝置換）/置換前/置換後/ の形式で、末尾の g（global＝全体）がないと各行の最初の1個しか置換されない。ファイル自体を書き換えるには -i（in-place＝その場で）を付ける。-n（no auto print＝自動表示しない）は p（print＝表示）と組み合わせて使う。"
+    exp: "s（substitute）/置き換える前/置き換えた後/ の順で書き、最後の g（global）が無いと各行の最初の1つしか置き換わらない。順を逆にすると orange を apple にしてしまう。g は最後に付けるもので先頭には書かない。-n は自動の表示をやめるので、p を付けないと何も表示されない。ファイル自体を書き換えるなら -i。"
   },
   {
     id: 45, cat: "1.03",
     q: "grep で「パターンに一致しない行」を表示するオプションはどれか。",
-    choices: ["-i", "-v", "-c", "-l"],
+    choices: ["-n", "-v", "-x", "-o"],
     answer: [1],
-    exp: "-v（inVert＝反転）は一致しない行。-i（ignore case＝大小を無視）は大文字小文字を無視、-c（count＝数える）は一致行数のみ表示、-l（files with match＝ファイル名）は一致したファイル名のみ表示、-n（number＝行番号）は行番号付き、-r（recursive＝再帰的）は再帰検索。"
+    exp: "-v（invert＝反転）はパターンに一致しない行を表示する。-n は行番号を付けて表示、-x は行全体が一致する行だけ、-o は行のうち一致した部分だけを表示する。ほかに -i（大文字・小文字を区別しない）、-c（行数）、-l（ファイル名だけ）、-r（ディレクトリの中まで）。"
   },
   {
     id: 46, cat: "1.03",
     q: "正規表現 '^root' が意味するものはどれか。",
-    choices: [
-      "root で終わる行",
-      "root で始まる行",
-      "root を含まない行",
-      "root という単語だけの行"
-    ],
+    choices: ["root の直前に何か1文字がある行", "root で始まる行", "root で始まらない行", "root を2回以上含む行"],
     answer: [1],
-    exp: "^（キャレットは上＝行の頭）は行頭、$（お金は最後）は行末を表すメタ文字。行末一致なら 'root$'、行全体が root なら '^root$'。.（any one＝任意の1文字）は改行以外の任意の1文字、*（0回以上の繰り返し）は直前の文字の繰り返しを表す。"
+    exp: "^（キャレット）は行の先頭を表すので '^root' は root で始まる行。$ は行の末尾で、'root$' は root で終わる行。[^r] のように [ ] の中の先頭に ^ を書くと「r 以外の1文字」という否定の意味になるので区別する。root で始まらない行を出すなら grep -v '^root'。"
   },
   {
     id: 47, cat: "1.03",
     q: "拡張正規表現（+、?、| など）をそのまま使える grep の呼び出し方はどれか。",
-    choices: ["grep -F", "grep -E", "grep -w", "grep -x"],
+    choices: ["grep -e", "grep -E", "grep -G", "grep -R"],
     answer: [1],
-    exp: "grep -E（Extended regexp＝拡張正規表現。egrep 相当）は拡張正規表現を使う。-F（Fixed string＝固定文字列。fgrep 相当）は正規表現を解釈せず固定文字列として扱う。-w（word＝単語）は単語単位、-x（eXact line＝行全体）は行全体一致。"
+    exp: "grep -E（Extended＝拡張。egrep と同じ）は +、?、|、( ) などの拡張正規表現をそのまま使える。-G は基本正規表現（既定）、小文字の -e は「次の引数がパターン」と示す指定（- で始まるパターンや複数のパターンに使う）、-R はディレクトリの中まで探す指定。正規表現を使わず文字通りに探すのは -F。"
   },
   {
     id: 48, cat: "1.03",
     q: "ログファイルに追記される内容をリアルタイムに表示し続けるコマンドはどれか。",
-    choices: ["tail -n 10 /var/log/messages", "tail -f /var/log/messages", "head -f /var/log/messages", "cat -f /var/log/messages"],
+    choices: [
+      "tail -c 100 /var/log/messages",
+      "tail -f /var/log/messages",
+      "head -n 20 /var/log/messages",
+      "cat -n /var/log/messages"
+    ],
     answer: [1],
-    exp: "tail -f（follow＝追いかける）はファイル末尾を監視し、追記された行を随時表示する。-n（number of lines＝行数）で表示行数を指定でき、head は先頭からの表示なので -f 相当の追尾はできない。"
+    exp: "tail -f（follow＝追いかける）はファイルの最後を表示したまま待ち、追記された行をそのたびに表示する（Ctrl+C で終わる）。tail -c 100 は最後の100バイトを1回表示するだけ、head -n 20 は先頭の20行、cat -n は行番号を付けて全体を表示する。"
   },
   {
     id: 49, cat: "1.03",
     q: "ファイルの行数だけを表示するコマンドはどれか。",
-    choices: ["wc -c file", "wc -l file", "wc -w file", "wc -m file"],
+    choices: ["wc -L file", "wc -l file", "nl file", "wc file"],
     answer: [1],
-    exp: "-l（lines＝行）は行数、-w（words＝単語）は単語数、-c（characters/bytes＝バイト）はバイト数、-m（multibyte＝文字）は文字数。オプションなしでは行数・単語数・バイト数の順に表示される。"
+    exp: "wc -l（lines）は行数だけを表示する。-w は単語数、-c はバイト数、-m は文字数、大文字の -L はいちばん長い行の長さ。オプションを付けない wc は行数・単語数・バイト数を並べて表示する。nl は行番号を付けて中身を表示するもの。"
   },
   {
     id: 50, cat: "1.03",
     q: "viエディタで、変更内容を保存せずに強制的に終了するコマンドはどれか。",
-    choices: [":wq", ":q!", "ZZ", ":w!"],
+    choices: [":q", ":q!", ":e!", ":wq!"],
     answer: [1],
-    exp: ":q!（quit＝やめる、! は強制）は保存せず強制終了。:wq（write & quit＝書いてやめる）と ZZ は保存して終了、:w!（write＝書く）は強制的に書き込み。:x も変更があった場合のみ保存して終了する。"
+    exp: ":q!（quit、! は強制）は変更を保存せずに終了する。:q は変更があると終了できず警告が出る。:e! は保存してある状態に戻すだけで終了しない。:wq! は強制的に書き込んで終了する（保存してしまう）。保存して終了は :wq、:x、ZZ。"
   },
   {
     id: 51, cat: "1.03",
     q: "viのコマンドモードで、カーソル行を削除する操作はどれか。",
-    choices: ["dw", "dd", "yy", "x"],
+    choices: ["D", "dd", "X", "u"],
     answer: [1],
-    exp: "dd（delete＝削除）は1行削除（削除内容はバッファに入るので p（put＝置く）で貼り付け可能）。dw（delete word）は単語削除、yy（yank＝引き抜く）は1行コピー、x（cross out＝×印で消す）はカーソル位置の1文字削除、u（undo＝取り消す）は直前の操作の取り消し。"
+    exp: "dd（delete）はカーソル行を1行まるごと削除する（消した行は p で貼り付けられる。3dd なら3行）。D はカーソル位置から行末までを削除して行そのものは残す。X はカーソルの左の1文字を削除（x は カーソル位置の1文字）。u（undo）は直前の操作の取り消し。"
   },
   {
     id: 52, cat: "1.03",
     q: "実行中の全プロセスを詳細に表示する、BSDオプション形式のコマンドはどれか。",
-    choices: ["ps -ef", "ps aux", "ps -l", "ps"],
+    choices: ["ps -e", "ps aux", "ps u", "pstree -p"],
     answer: [1],
-    exp: "ps aux はBSD形式（ハイフンなし）で、a（all users＝全ユーザ）、u（user oriented＝ユーザ視点の詳細）、x（端末を持たないプロセスも）の組み合わせ。System V形式では ps -ef（-e＝every すべて、-f＝full 完全）が同等。オプションなしの ps は自分の端末のプロセスのみ表示する。"
+    exp: "ps aux は BSD 形式（ハイフンなし）で、a（ほかのユーザーのものも）、u（ユーザーや CPU・メモリの使用率を含む詳しい表示）、x（端末を持たないものも）を組み合わせて全プロセスを詳しく出す。System V 形式なら ps -ef。ps -e は全プロセスだが表示は簡単、ps u は自分の端末のものだけ、pstree -p は親子関係の木を PID 付きで表示する。"
   },
   {
     id: 53, cat: "1.03",
     q: "kill コマンドでシグナルを指定しなかった場合に送られるシグナルはどれか。",
-    choices: ["SIGHUP (1)", "SIGKILL (9)", "SIGTERM (15)", "SIGINT (2)"],
+    choices: ["SIGSTOP (19)", "SIGCONT (18)", "SIGTERM (15)", "SIGTSTP (20)"],
     answer: [2],
-    exp: "デフォルトは SIGTERM(15)（TERMinate＝終了）で、プロセスに終了処理の機会を与える。SIGKILL(9)（KILL＝強制終了）は捕捉不可、SIGHUP(1)（HangUP＝回線切断）は設定の再読み込みに使われることが多い、SIGINT(2)（INTerrupt＝割り込み）は Ctrl+C に相当。-l（list＝一覧）でシグナル一覧を確認できる。"
+    exp: "kill でシグナルを指定しないと SIGTERM（15、terminate＝終わらせる）が送られ、プロセスは後片付けをしてから終わる。SIGSTOP（19）は一時停止（無視できない）、SIGCONT（18）は再開、SIGTSTP（20）は Ctrl+Z の一時停止。ほかに SIGHUP（1）、SIGINT（2、Ctrl+C）、SIGKILL（9、強制終了）。一覧は kill -l。"
   },
   {
     id: 54, cat: "1.03",
     q: "プロセス名を指定してまとめてシグナルを送るコマンドはどれか（2つ選べ）。",
-    choices: ["killall", "pkill", "kill", "nice"],
+    choices: ["killall", "pkill", "pgrep", "renice"],
     answer: [0, 1],
-    exp: "killall（kill all＝全部）と pkill（process kill）はプロセス名を指定してシグナルを送る（pkill は部分一致、killall は完全一致が基本）。kill はプロセスID（PID）を指定する。pgrep（process grep＝探す）は該当PIDを表示するだけ。"
+    exp: "killall（全部 kill）と pkill（process kill）はプロセス名を指定してシグナルを送る（pkill は名前の一部でも一致、killall は名前全体が一致したもの）。pgrep は同じ条件で探して PID を表示するだけでシグナルは送らない。renice は動いているプロセスの優先度を変えるもの。PID で指定するのが kill。"
   },
   {
     id: 55, cat: "1.03",
     q: "Ctrl+Z でサスペンドしたジョブを、バックグラウンドで実行再開させるコマンドはどれか。",
-    choices: ["fg %1", "bg %1", "jobs %1", "nohup %1"],
+    choices: ["run %1", "bg %1", "jobs -r %1", "disown %1"],
     answer: [1],
-    exp: "Ctrl+Z（suspend＝一時停止）で止めたジョブは bg（BackGround＝背景）でバックグラウンド実行、fg（ForeGround＝前面）でフォアグラウンド実行に戻せる。jobs（仕事一覧）は現在のジョブ一覧を表示する。"
+    exp: "Ctrl+Z で一時停止したジョブは bg（background）で裏で再開、fg（foreground）で前に戻して再開する。jobs はジョブの一覧を表示するだけ（-r は動いているものだけ）。disown はジョブをシェルの管理から外すもので再開はしない。run というコマンドは無い。"
   },
   {
     id: 56, cat: "1.03",
     q: "ログアウト後もコマンドの実行を継続させたい。適切な実行方法はどれか。",
-    choices: [
-      "nohup command &",
-      "bg command",
-      "command | at now",
-      "kill -HUP command"
-    ],
+    choices: ["nohup command &", "command &", "nice command &", "exec command"],
     answer: [0],
-    exp: "nohup（no hangup＝切断されても平気）はSIGHUPを無視させるため、端末を閉じてもプロセスが終了しない。&（background＝背景）を付けてバックグラウンド実行にする。出力はデフォルトで nohup.out に記録される。"
+    exp: "nohup（no hangup）はログアウトしたときに送られる SIGHUP を無視させるので、端末を閉じてもコマンドが止まらない。& を付けて裏で動かす（出力は nohup.out）。& だけでは、ログアウトで SIGHUP を受けて止まる。nice は優先度を変えるだけ、exec は今のシェルをそのコマンドに置き換えるもの。"
   },
   {
     id: 57, cat: "1.03",
     q: "nice値に関する説明として正しいものはどれか。",
     choices: [
-      "指定できる範囲は0〜19で、値が大きいほど優先度が高い",
+      "指定できる範囲は-20〜19で、値が大きいほど優先度が高い",
       "指定できる範囲は-20〜19で、値が小さいほど優先度が高い",
-      "一般ユーザーはnice値を下げて優先度を上げられる",
-      "実行中のプロセスのnice値は変更できない"
+      "nice コマンドで値を指定しないと、優先度は変わらない（0 のまま）",
+      "nice 値は CPU ではなくメモリの割り当て量を決める"
     ],
     answer: [1],
-    exp: "nice値（nice＝お行儀よく譲る）は-20（最高優先度）から19（最低優先度）で、デフォルトは0。値を下げる（優先度を上げる）操作はroot権限が必要。実行中プロセスの変更は renice（re-nice＝付け直す）で行い、-p（process＝PID指定）や -u（user＝ユーザ指定）を使う。"
+    exp: "nice 値（nice＝ほかに譲る）は -20（優先度がいちばん高い）から 19（いちばん低い）で、ふつうは 0。nice コマンドで -n を省くと 10 が足される（優先度が下がる）。値を下げて優先度を上げられるのは root だけ。CPU をどれだけ使わせるかの優先度で、メモリとは関係ない。動いているプロセスは renice で変える。"
   },
   {
     id: 58, cat: "1.03",
     q: "システムの物理メモリとスワップの使用状況を人間に読みやすい単位で表示するコマンドはどれか。",
-    choices: ["free -h", "df -h", "du -h", "top -h"],
+    choices: ["free -h", "cat /proc/cpuinfo", "uptime", "ps -h"],
     answer: [0],
-    exp: "free（空き）はメモリとスワップの使用量を表示し、-h（human readable＝人が読める）で単位を自動整形する。情報源は /proc/meminfo。df はファイルシステムの使用量、du はディレクトリの使用量。"
+    exp: "free はメモリとスワップの合計・使用量・空きを表示し、-h（human readable）で K・M・G の単位にする（元の情報は /proc/meminfo）。/proc/cpuinfo は CPU の情報、uptime は起動してからの時間と平均負荷、ps -h は見出しの行を付けずにプロセスを表示する。"
   },
   {
     id: 59, cat: "1.03",
     q: "uptime コマンドで確認できない情報はどれか。",
-    choices: ["システムの連続稼働時間", "ログイン中のユーザー数", "ロードアベレージ", "スワップの使用量"],
+    choices: ["現在の時刻", "起動してからの経過時間", "直近1分・5分・15分の平均負荷（ロードアベレージ）", "スワップの使用量"],
     answer: [3],
-    exp: "uptime（up time＝稼働時間）は現在時刻、稼働時間、ログインユーザー数、直近1分・5分・15分のロードアベレージを表示する。スワップ使用量は free や top で確認する。"
+    exp: "uptime（up time＝稼働時間）は、今の時刻・起動してからの時間・ログインしているユーザーの数・直近1分／5分／15分のロードアベレージ（実行を待っているプロセスの平均の数）を1行で表示する。スワップの使用量は free や top、swapon -s で確かめる。"
   },
   {
     id: 60, cat: "1.03",
     q: "コマンド履歴に関する説明として正しいものはどれか。",
     choices: [
       "直前のコマンドを再実行するには !! を使う",
-      "履歴は /etc/history に保存される",
-      "履歴の保存件数は HISTORY 変数で指定する",
-      "history -c は履歴ファイルを削除する"
+      "履歴は ~/.history に保存される",
+      "Ctrl + H で履歴を新しいほうからさかのぼって検索できる",
+      "!10 は最後から10番目のコマンドを実行する"
     ],
     answer: [0],
-    exp: "!! は直前のコマンド、!n は履歴番号n、!str は str で始まる直近のコマンドを再実行する。Ctrl+R（Reverse search＝逆検索）でも履歴を探せる。履歴は ~/.bash_history に保存され、件数は HISTSIZE（history size＝履歴の数）/ HISTFILESIZE で指定する。history -c（clear＝消去）はメモリ上の履歴のみ消去する。"
+    exp: "!! は直前のコマンド、!n は履歴番号 n のコマンド、!-n は n 個前のコマンド、!文字列 はその文字列で始まる最近のコマンドを実行する。履歴をさかのぼって検索するのは Ctrl+R（Ctrl+H は1文字削除）。履歴は ~/.bash_history（HISTFILE で変更可）に保存される。"
   },
   {
     id: 61, cat: "1.03",
     q: "設定済みのエイリアス ll を一時的に解除するコマンドはどれか。",
-    choices: ["alias -d ll", "unalias ll", "alias ll=", "unset ll"],
+    choices: ["unset -f ll", "unalias ll", "alias --remove ll", "noalias ll"],
     answer: [1],
-    exp: "unalias（un-alias＝別名を解除）でエイリアスを解除する（-a（all＝すべて）ですべて解除）。エイリアスを一時的に無効化してコマンド本体を実行したい場合は \\ll のようにバックスラッシュを付ける方法もある。"
+    exp: "unalias（別名を外す）でエイリアスを解除する（-a ですべて）。unset -f はシェル関数を削除するもので、エイリアスは消えない。alias に --remove は無く、noalias というコマンドも無い。解除せずに1回だけ本来のコマンドを使うなら \\ll のように前に \\ を付ける。"
   },
   {
     id: 62, cat: "1.03",
     q: "コマンド which の説明として正しいものはどれか。",
-    choices: [
-      "コマンドのマニュアルを表示する",
-      "環境変数PATHの中からコマンドの実行ファイルを探して絶対パスを表示する",
-      "コマンドの実体・エイリアス・シェル組み込みの区別を表示する",
-      "コマンドに関連するバイナリ・ソース・マニュアルの場所を表示する"
-    ],
+    choices: ["ファイル名のデータベースからファイルを探す", "環境変数PATHの中からコマンドの実行ファイルを探して絶対パスを表示する", "コマンドの実行にかかった時間を表示する", "コマンドの短い説明を1行で表示する"],
     answer: [1],
-    exp: "which（which one?＝どれ？）はPATHを検索して実行ファイルのパスを表示する。実体かエイリアスかを区別するのは type（種別）、バイナリ・ソース・manの位置をまとめて示すのは whereis（where is?＝どこ？）。"
+    exp: "which（どれ？）は PATH に並んだディレクトリを順に探し、実行される外部コマンドの絶対パスを表示する（組み込みコマンドは見つからない）。データベースからファイルを探すのは locate、実行時間を計るのは time、1行の説明を出すのは whatis。組み込みかどうかを含めて調べるなら type。"
   },
   {
     id: 63, cat: "1.03",
     q: "テキストファイルを1000行ずつの複数ファイルに分割するコマンドはどれか。",
-    choices: ["split -l 1000 file", "split -b 1000 file", "csplit -n 1000 file", "cut -l 1000 file"],
+    choices: ["split -l 1000 file", "split -n 1000 file", "head -n 1000 file", "csplit file 1000"],
     answer: [0],
-    exp: "split -l（lines＝行）で行数指定、-b（bytes＝バイト）でバイト数指定の分割ができる。出力は xaa、xab… のような接頭辞付きファイルになる。"
+    exp: "split -l（lines）は指定した行数ごとにファイルを分ける（出力は xaa、xab… の名前。バイト数ごとなら -b）。-n は「いくつに分けるか」の数なので -n 1000 は1000個のファイルに分けてしまう。csplit file 1000 は1000行目の手前で2つに分けるだけ。head -n 1000 は先頭の1000行を表示するだけで分割はしない。"
   },
 
   /* ============ 1.04 リポジトリとパッケージ管理 ============ */
   {
     id: 64, cat: "1.04",
     q: "Debian系で、インストール済みパッケージに含まれるファイルの一覧を表示するコマンドはどれか。",
-    choices: ["dpkg -l bash", "dpkg -L bash", "dpkg -S bash", "dpkg -c bash"],
+    choices: ["dpkg -s bash", "dpkg -L bash", "dpkg -I bash", "dpkg -p bash"],
     answer: [1],
-    exp: "-L（List files＝ファイル一覧。大文字）はインストール済みパッケージのファイル一覧、-l（list＝一覧。小文字）はパッケージの一覧と状態表示、-S（Search＝ファイルから探す）はファイル名から所属パッケージを検索、-c（contents＝中身）は .deb ファイル内のファイル一覧。"
+    exp: "-L（--listfiles＝ファイル一覧。大文字）はインストール済みパッケージから入ったファイルを一覧表示する。-s（--status＝状態。小文字）はパッケージの状態・バージョン・依存関係などの情報、-I（--info）は .deb ファイルの情報、-p（--print-avail）は取得できるパッケージの情報を表示するもので、ファイルの一覧は出ない。小文字の -l（list）はパッケージの一覧なので -L との違いに注意。"
   },
   {
     id: 65, cat: "1.04",
     q: "ファイル /bin/ls がどのパッケージによって提供されているかを調べるコマンドはどれか（Debian系）。",
-    choices: ["dpkg -S /bin/ls", "dpkg -L /bin/ls", "apt-cache show /bin/ls", "dpkg -i /bin/ls"],
+    choices: ["dpkg -S /bin/ls", "dpkg -s /bin/ls", "dpkg -l /bin/ls", "apt-file list /bin/ls"],
     answer: [0],
-    exp: "dpkg -S（Search＝探す）はファイルパスから提供元パッケージを検索する。RPM系での同等コマンドは rpm -qf（query file＝このファイルは？）/bin/ls。"
+    exp: "dpkg -S（--search＝探す。大文字）はファイルのパスから、それを入れたパッケージを探す。RPM系では rpm -qf /bin/ls。小文字の -s（--status）はパッケージ名を指定して状態を見るもの、-l はパッケージの一覧。apt-file list はパッケージ名を指定してそのパッケージに含まれるファイルを表示するもので、向きが逆（ファイルから探すなら apt-file search）。"
   },
   {
     id: 66, cat: "1.04",
     q: "Debian系で、設定ファイルも含めてパッケージを完全に削除するコマンドはどれか。",
-    choices: ["dpkg -r pkg", "dpkg -P pkg", "dpkg -i pkg", "dpkg -V pkg"],
+    choices: ["dpkg -p pkg", "dpkg -P pkg", "dpkg -R pkg", "dpkg --unpack pkg"],
     answer: [1],
-    exp: "-P（Purge＝一掃する）は設定ファイルも含めて完全削除、-r（remove＝削除）は設定ファイルを残して削除する。apt では apt purge / apt remove が対応する。-i（install＝導入）はインストール、-V（Verify＝検証）は変更検出。"
+    exp: "-P（--purge＝一掃する。大文字）は設定ファイルも含めて完全に削除する。設定ファイルを残して削除するのは -r（--remove）。小文字の -p（--print-avail）はパッケージの情報を表示するだけ、-R（--recursive）はディレクトリ内を再帰的に処理する指定、--unpack は .deb を展開するだけ（設定はしない）。apt では apt purge / apt remove が対応する。"
   },
   {
     id: 67, cat: "1.04",
     q: "apt-get update の動作として正しいものはどれか。",
     choices: [
-      "インストール済みパッケージを最新版に更新する",
+      "インストール済みのパッケージを、依存関係の変化に合わせて追加・削除しながら最新にする",
       "リポジトリのパッケージ情報（インデックス）を取得して更新する",
-      "不要になった依存パッケージを削除する",
-      "ダウンロード済みのパッケージファイルを削除する"
+      "apt-get コマンド自体を最新のバージョンに更新する",
+      "/etc/apt/sources.list を書き換えて新しいリポジトリを追加する"
     ],
     answer: [1],
-    exp: "update（情報の更新）はパッケージ情報の取得のみ。実際の更新は upgrade（格上げ。依存関係の変化を伴う削除・追加は行わない）や dist-upgrade / full-upgrade（依存解決のため削除・追加も行う）。不要な依存の削除は autoremove（自動で掃除）、キャッシュ削除は clean / autoclean（掃除）。"
+    exp: "update（情報の更新）はリポジトリからパッケージの一覧とバージョン情報を取り直すだけで、パッケージそのものは変わらない。インストールやアップグレードの前に実行する。依存関係に合わせて追加・削除しながら全体を更新するのは dist-upgrade（apt では full-upgrade）。リポジトリの追加は sources.list を自分で編集する作業で、update はその内容を読んで情報を取りに行くだけ。"
   },
   {
     id: 68, cat: "1.04",
     q: "APTが参照するリポジトリを記述する主要な設定ファイルはどれか。",
-    choices: ["/etc/apt/apt.conf", "/etc/apt/sources.list", "/etc/yum.repos.d/", "/etc/dpkg/dpkg.cfg"],
+    choices: ["/etc/apt/preferences", "/etc/apt/sources.list", "/etc/apt/repositories", "/etc/dpkg/sources.list"],
     answer: [1],
-    exp: "/etc/apt/sources.list（sources＝供給元）および /etc/apt/sources.list.d/ 以下のファイルにリポジトリを記述する。apt.conf はAPT自体の動作設定。"
+    exp: "/etc/apt/sources.list（sources＝供給元）と /etc/apt/sources.list.d/ 以下のファイルにリポジトリを書く。1行は deb（または deb-src）・URI・バージョン名・コンポーネント（main など）の順。/etc/apt/preferences は同じパッケージの複数のバージョンからどれを優先するかを決める設定（ピン留め）。/etc/apt/repositories や /etc/dpkg/sources.list というファイルは無く、dpkg はそもそもリポジトリを扱わない。"
   },
   {
     id: 69, cat: "1.04",
     q: "キーワードからパッケージを検索する apt のコマンドはどれか。",
-    choices: ["apt-cache search キーワード", "apt-cache show キーワード", "apt-get search キーワード", "apt-cache depends キーワード"],
+    choices: ["apt-cache search キーワード", "apt-cache showpkg キーワード", "apt-file search キーワード", "dpkg -S キーワード"],
     answer: [0],
-    exp: "apt-cache search（探す）はパッケージ名と説明文からキーワード検索する。show（見せる）は詳細情報、depends（依存する）は依存関係、rdepends（reverse depends＝逆依存）は逆に依存されている側を表示する。新しい apt コマンドでは apt search / apt show。"
+    exp: "apt-cache search（探す）はパッケージ名と説明文からキーワードで検索する（apt search も同じ）。apt-cache showpkg は指定したパッケージの詳しい情報（バージョンや逆依存など）を表示するもので、検索ではない。apt-file search はファイル名を含むパッケージを探す。dpkg -S もファイル名から提供元を探すが、対象はインストール済みのパッケージだけ。"
   },
   {
     id: 70, cat: "1.04",
     q: "RPM系で、インストール済みの全パッケージを一覧表示するコマンドはどれか。",
-    choices: ["rpm -qa", "rpm -qi", "rpm -ql", "rpm -qp"],
+    choices: ["rpm -qa", "rpm -qR", "rpm -qc", "rpm -qd"],
     answer: [0],
-    exp: "-q（query＝問い合わせ）に続けて指定する。-qa（query all＝全部）は全パッケージの一覧、-qi（query info＝情報）は詳細情報、-ql（query list＝ファイル一覧）はファイル一覧、-qp（query package file＝未導入のファイルに対して）は未インストールのRPMファイルへの問い合わせ（-qip や -qlp のように併用する）。"
+    exp: "-q（query＝問い合わせ）に -a（all＝全部）を付けると、インストール済みの全パッケージを一覧表示する（rpm -qa | grep bash のように絞り込むことが多い）。-qR（Requires＝必要とするもの）は依存しているもの、-qc（configfiles）は設定ファイルだけ、-qd（docfiles）はドキュメントだけを、指定したパッケージについて表示する。"
   },
   {
     id: 71, cat: "1.04",
     q: "rpm コマンドの -Uvh と -ivh の違いとして正しいものはどれか。",
     choices: [
       "-U は未インストールでもインストールし、既存があればアップグレードする",
-      "-U は既にインストールされている場合のみ更新し、なければ何もしない",
-      "-i は既存パッケージを削除してから再インストールする",
-      "-U は依存関係を無視してインストールする"
+      "-U はリポジトリから最新版を探してダウンロードし、-i は手元のファイルを使う",
+      "-U は設定ファイルを必ず初期状態に戻し、-i は設定ファイルを残す",
+      "-U は複数のパッケージを一度に指定できるが、-i は1つしか指定できない"
     ],
     answer: [0],
-    exp: "-U（Upgrade＝更新）は未インストールなら新規インストール、インストール済みならアップグレードする。既存パッケージがある場合のみ更新するのは -F（Freshen＝新しくする）。-i（install＝導入）は新規インストール専用で、既存があるとエラーになる。-v（verbose＝詳細）と -h（hash＝#で進捗表示）は併用されることが多い。"
+    exp: "-U（Upgrade＝更新）はインストール済みならアップグレード、未インストールなら新規インストールする。-i（install）は新規インストール用。rpm はリポジトリを使わず、どちらも手元の .rpm ファイルを指定する（リポジトリから取ってくるのは yum / dnf）。どちらも複数のファイルを一度に指定でき、変更済みの設定ファイルを勝手に初期化することもない。-v（verbose＝詳細）と -h（hash＝# で進捗表示）は共通で、インストール済みのときだけ更新するのは -F（Freshen）。"
   },
   {
     id: 72, cat: "1.04",
     q: "指定したファイルを含むパッケージをリポジトリから探す yum のサブコマンドはどれか。",
-    choices: ["yum search", "yum provides", "yum info", "yum list"],
+    choices: ["yum deplist", "yum provides", "yum repolist", "yum history"],
     answer: [1],
-    exp: "yum provides（提供する。または whatprovides）はファイルや機能を提供するパッケージを検索する。search（探す）は名前・説明文からのキーワード検索、info（情報）は詳細表示、list（一覧）は一覧表示。"
+    exp: "yum provides（提供する。whatprovides も同じ）は、ファイルや機能を提供するパッケージをリポジトリから探す（インストールしていなくても見つかる）。deplist は指定したパッケージが依存しているものの一覧、repolist は有効なリポジトリの一覧、history はこれまでのインストールや削除の履歴を表示する。"
   },
   {
     id: 73, cat: "1.04",
     q: "yumが参照するリポジトリ定義ファイルが配置されるディレクトリはどれか。",
-    choices: ["/etc/yum.conf.d/", "/etc/yum.repos.d/", "/var/cache/yum/", "/etc/rpm/repos/"],
+    choices: ["/etc/yum/repos/", "/etc/yum.repos.d/", "/etc/apt/sources.list.d/", "/var/lib/rpm/"],
     answer: [1],
-    exp: "/etc/yum.repos.d/（repositories＝供給元）に拡張子 .repo のファイルを置いてリポジトリを定義する。yum全体の設定は /etc/yum.conf。DNFでも同じディレクトリを使用する。"
+    exp: "/etc/yum.repos.d/（repositories＝供給元）に拡張子 .repo のファイルを置いてリポジトリを定義する。yum 全体の設定は /etc/yum.conf。dnf も同じディレクトリを使う。/etc/apt/sources.list.d/ は Debian 系（APT）のリポジトリ設定、/var/lib/rpm/ はインストール済みパッケージの情報を記録した RPM データベースの場所。/etc/yum/repos/ は無い。"
   },
   {
     id: 74, cat: "1.04",
     q: "RHEL 8 / CentOS 8 以降で、yum の後継として使われるパッケージ管理コマンドはどれか。",
-    choices: ["dnf", "zypper", "apt", "pacman"],
+    choices: ["dnf", "up2date", "yumdownloader", "rpmbuild"],
     answer: [0],
-    exp: "dnf（Dandified YUM）は yum の後継で、install / remove / update / search / info などのサブコマンドは yum とほぼ同じ（yum は dnf へのシンボリックリンクになっている）。zypper は openSUSE、apt は Debian 系、pacman は Arch Linux のコマンドで、いずれも101試験の中心ではない。"
+    exp: "dnf（Dandified YUM）は yum の後継で、install / remove / update / search / info などのサブコマンドは yum とほぼ同じ（yum が dnf への別名になっている）。up2date は RHEL 4 ごろまでの古い更新ツール、yumdownloader は .rpm ファイルをダウンロードするだけのコマンド、rpmbuild は RPM パッケージを作るコマンド。"
   },
   {
     id: 75, cat: "1.04",
     q: "RPMパッケージがインストール後に改ざん・変更されていないか検証するコマンドはどれか。",
-    choices: ["rpm -V パッケージ名", "rpm -e パッケージ名", "rpm -qc パッケージ名", "rpm --rebuilddb"],
+    choices: ["rpm -V パッケージ名", "rpm -K パッケージ名", "rpm -qR パッケージ名", "rpm -F パッケージ名"],
     answer: [0],
-    exp: "-V（Verify＝検証）はインストール時の情報とファイルの現状を比較し、S（Size＝サイズ）、M（Mode＝モード）、5（MD5）、T（Time＝タイムスタンプ）などの差異を表示する。-e（erase＝消去）は削除、-qc（query config＝設定ファイル）は設定ファイルの一覧表示。"
+    exp: "-V（Verify＝検証）はインストール時に記録した情報とファイルの今の状態を比べ、S（Size＝サイズ）、M（Mode＝モード）、5（ダイジェスト）、T（Time＝更新時刻）などの違いを表示する。-K（--checksig）はこれからインストールする .rpm ファイルの署名とダイジェストを確かめるもので、インストール後のファイルは調べない。-qR は依存しているもの、-F（Freshen）はインストール済みのときだけアップグレード。"
   },
 
   /* ============ 1.05 ハードウェア・ディスク・ファイルシステム ============ */
   {
     id: 76, cat: "1.05",
     q: "PCI接続されたデバイスの一覧を表示するコマンドはどれか。",
-    choices: ["lsusb", "lspci", "lsmod", "lsblk"],
+    choices: ["lscpu", "lspci", "lsdev", "lsof"],
     answer: [1],
-    exp: "lspci（list PCI＝PCI一覧）はPCIデバイス、lsusb（list USB）はUSBデバイスの情報を表示する。lsmod（list modules）はロード済みカーネルモジュール、lsblk（list block devices＝ブロック装置一覧）はブロックデバイスの一覧。-v（verbose＝詳しく）や -k（kernel driver＝使用ドライバ）で詳細を確認できる。"
+    exp: "lspci（list PCI）は PCI バスにつながったデバイス（グラフィック・ネットワーク・ストレージのコントローラなど）を表示する（-v で詳しく、-k で使っているドライバ）。lscpu は CPU の情報、lsdev は /proc から集めた IRQ・I/O ポート・DMA の一覧、lsof は開かれているファイルの一覧。USB 機器なら lsusb。"
   },
   {
     id: 77, cat: "1.05",
     q: "現在ロードされているカーネルモジュールの一覧を表示するコマンドはどれか。また、その情報源となるファイルはどれか。",
-    choices: [
-      "lsmod / /proc/modules",
-      "modinfo / /etc/modules",
-      "depmod / /lib/modules/modules.dep",
-      "modprobe -l / /proc/devices"
-    ],
+    choices: ["lsmod / /proc/modules", "modinfo / /proc/modules", "lsmod / /proc/devices", "rmmod / /sys/module"],
     answer: [0],
-    exp: "lsmod（list modules＝モジュール一覧）は /proc/modules の内容を整形して表示する。modinfo（module info＝情報）はモジュールの詳細情報、depmod（dependency module＝依存関係）は依存関係ファイル modules.dep を生成するコマンド。"
+    exp: "lsmod（list modules）は /proc/modules の内容を見やすく整形して表示する。modinfo はモジュール1つの詳しい情報（説明・作者・パラメータ・依存）を表示するコマンド、/proc/devices はカーネルが登録しているデバイスの種類と番号の一覧、rmmod はモジュールを外すコマンド。/sys/module にもモジュールの情報があるが lsmod の元ではない。"
   },
   {
     id: 78, cat: "1.05",
     q: "依存関係にあるモジュールも含めてカーネルモジュールをロードするコマンドはどれか。",
-    choices: ["insmod", "modprobe", "depmod", "rmmod"],
+    choices: ["modinfo", "modprobe", "lsmod", "sysctl"],
     answer: [1],
-    exp: "modprobe（module probe＝探して入れる）は modules.dep を参照して依存モジュールも自動的にロードする（-r（remove＝取り外す）でアンロード）。insmod（insert module＝挿し込む）は指定モジュールのみをロードし依存解決を行わない。rmmod（remove module＝外す）はアンロード。"
+    exp: "modprobe（module probe）は modules.dep を見て、依存しているモジュールも自動でロードする（-r で外す）。modinfo はモジュールの情報を表示するだけ、lsmod はロード済みモジュールの一覧、sysctl はカーネルのパラメータを表示・変更するコマンド。依存を解決せずに1つだけ入れるのは insmod。"
   },
   {
     id: 79, cat: "1.05",
     q: "CPUの種類やクロック、コア数などの情報が記録されているファイルはどれか。",
-    choices: ["/proc/cpuinfo", "/proc/meminfo", "/proc/devices", "/proc/interrupts"],
+    choices: ["/proc/cpuinfo", "/proc/ioports", "/proc/dma", "/proc/version"],
     answer: [0],
-    exp: "/proc 以下はカーネル内部情報の仮想ファイルシステム。cpuinfo（CPU情報）はCPU、meminfo（memory情報）はメモリ、interrupts（割り込み）はIRQの使用状況、ioports（I/Oポート）はI/Oアドレス、dma（DMAチャネル）はDMAの情報を持つ。"
+    exp: "/proc 以下はカーネルの情報を見せる仮想ファイル。cpuinfo は CPU の種類・クロック・コア数、ioports は I/O ポートのアドレスの割り当て、dma は DMA チャネルの使用状況、version はカーネルのバージョン。ほかに meminfo（メモリ）、interrupts（割り込み）、modules（ロード済みモジュール）、swaps（スワップ）がよく出る。"
   },
   {
     id: 80, cat: "1.05",
     q: "udev の説明として正しいものはどれか。",
     choices: [
-      "起動時に /dev 以下のデバイスファイルを静的にすべて作成する",
+      "デバイスの情報をアプリケーションに知らせるためのメッセージの仕組み（メッセージバス）である",
       "デバイスの接続・切断を検知して /dev 以下のデバイスファイルを動的に管理する",
-      "カーネルモジュールの依存関係を解決する仕組みである",
-      "ハードディスクのパーティションを自動的に作成する"
+      "カーネルが認識したデバイスの情報を仮想ファイルとして /sys に公開するファイルシステムである",
+      "/proc 以下にプロセスやカーネルの情報を作る仕組みである"
     ],
     answer: [1],
-    exp: "udev（userspace device＝ユーザ空間のデバイス管理）はカーネルからのuevent（ホットプラグイベント）を受けてデバイスファイルを動的に作成・削除する。ルールは /etc/udev/rules.d/（rules＝規則）や /lib/udev/rules.d/ に置き、デバイス情報は /sys（sysfs）から取得する。"
+    exp: "udev（userspace device）はカーネルからの通知を受け、/sys の情報を元に /dev のデバイスファイルを作ったり消したりする（ルールは /etc/udev/rules.d/）。アプリケーションに知らせるメッセージバスは D-Bus、/sys に情報を出すファイルシステムは sysfs、/proc を作るのは procfs。流れは「接続 → カーネルが sysfs に情報 → udev が /dev に作成 → D-Bus でアプリに通知」。"
   },
   {
     id: 81, cat: "1.05",
     q: "MBR形式のパーティションに関する説明として正しいものはどれか。",
     choices: [
       "基本パーティションは最大4つまで作成できる",
-      "拡張パーティションは1台のディスクに4つまで作成できる",
-      "パーティションは最大128個まで作成できる",
-      "2TB以上のディスクでも問題なく全容量を利用できる"
+      "論理パーティションは最大4つまでしか作成できない",
+      "パーティションの情報はディスクの最後にも予備として保存される",
+      "UEFI のマシンでなければ起動に使えない"
     ],
     answer: [0],
-    exp: "MBR（Master Boot Record）では基本パーティションが最大4つで、そのうち1つを拡張パーティションにして中に論理パーティションを作る。扱えるディスクサイズは約2TBまで。GPT（GUID Partition Table）は標準で128パーティション、2TB超にも対応する。"
+    exp: "MBR（Master Boot Record）はディスク先頭の512バイトにパーティション情報を持ち、基本パーティションは最大4つ（うち1つを拡張パーティションにすると、その中に論理パーティションを5番以降として複数作れる）。扱えるのは約2TBまで。ディスクの最後に予備の情報を持つのは GPT。MBR は BIOS での起動に使う方式。"
   },
   {
     id: 82, cat: "1.05",
     q: "GPT形式のパーティションを操作できるコマンドの組み合わせとして適切なものはどれか。",
-    choices: ["fdisk と cfdisk のみ", "gdisk と parted", "mkfs と fsck", "tune2fs と dumpe2fs"],
+    choices: ["mkswap と swapon", "gdisk と parted", "blkid と lsblk", "lvcreate と vgcreate"],
     answer: [1],
-    exp: "gdisk（GPT fdisk）はGPT専用の対話型パーティション管理ツール、parted（partition editor＝パーティション編集）はMBR/GPT双方に対応する。近年の fdisk はGPTにも対応しているが、伝統的にはMBR用とされる。mkfs（make filesystem）はファイルシステム作成、tune2fs はext系の設定変更。"
+    exp: "gdisk（GPT fdisk）は GPT 用の対話型パーティションツール、parted（partition editor）は MBR と GPT の両方を扱える（最近の fdisk も GPT に対応）。mkswap と swapon はスワップの作成と有効化、blkid と lsblk はデバイスの情報を表示するだけ、lvcreate と vgcreate は LVM の論理ボリュームとボリュームグループを作るコマンドで、パーティションテーブルは操作しない。"
   },
   {
     id: 83, cat: "1.05",
     q: "/dev/sdb1 に ext4 ファイルシステムを作成するコマンドとして誤っているものはどれか。",
-    choices: ["mkfs -t ext4 /dev/sdb1", "mkfs.ext4 /dev/sdb1", "mke2fs -t ext4 /dev/sdb1", "fsck -t ext4 /dev/sdb1"],
+    choices: [
+      "mkfs -t ext4 -L data /dev/sdb1",
+      "mkfs.ext4 -L data /dev/sdb1",
+      "mke2fs -t ext4 -L data /dev/sdb1",
+      "fsck -t ext4 /dev/sdb1"
+    ],
     answer: [3],
-    exp: "fsck（filesystem check＝検査）はファイルシステムの検査・修復コマンドで、作成は行わない。mkfs（make filesystem＝作る）は各 mkfs.<type> のフロントエンドで、ext系専用コマンドが mke2fs。-t（type＝種類）で種類を指定する。"
+    exp: "fsck（filesystem check）はファイルシステムの検査・修復を行うコマンドで、作成はしない。mkfs -t ext4 は内部で mkfs.ext4 を呼び、mke2fs は ext2/3/4 を作る本体なので、3つとも ext4 を作れる。-L（Label）を付けると作るときにラベルも付けられる（あとから付けるなら tune2fs -L や e2label）。"
   },
   {
     id: 84, cat: "1.05",
     q: "ファイルシステムの検査・修復（fsck）を行う際の注意点として正しいものはどれか。",
     choices: [
-      "対象ファイルシステムをマウントした状態で実行する",
+      "ルートファイルシステムは、使っている状態のまま fsck -f で検査するのがよい",
       "対象ファイルシステムをアンマウントしてから実行する",
-      "必ず -y オプションを付けないと実行できない",
-      "スワップ領域に対しても定期的に実行する必要がある"
+      "検査の結果は /etc/fstab の第6フィールドに書き込まれる",
+      "fsck を実行するとファイルシステムが作り直され、中のデータは消える"
     ],
     answer: [1],
-    exp: "マウント中のファイルシステムに fsck を実行するとデータ破損の恐れがあるため、アンマウントするかシングルユーザーモードで実行する。-y（yes＝すべて「はい」）や -a（auto＝自動）で自動修復、-f（force＝強制）でクリーンでも強制検査、-A（All＝fstab全部）で一括検査。ルートファイルシステムはレスキューモードや起動時の自動チェックを利用する。"
+    exp: "マウント中のファイルシステムを fsck するとデータが壊れるおそれがあるので、アンマウントしてから（ルートはシングルユーザーモードや起動時のチェック、レスキュー環境で）行う。fstab の第6フィールドは起動時に fsck する順番を決めるもので、結果が書き込まれるわけではない。fsck は修復であって作り直し（mkfs）ではない。-y で全部 yes、-f で強制的に検査。"
   },
   {
     id: 85, cat: "1.05",
     q: "ext系ファイルシステムのラベルや最大マウント回数などのパラメータを変更するコマンドはどれか。",
-    choices: ["dumpe2fs", "tune2fs", "e2fsck", "debugfs"],
+    choices: ["xfs_admin", "tune2fs", "mke2fs", "resize2fs"],
     answer: [1],
-    exp: "tune2fs（tune＝調律する）は -L（Label＝ラベル）でラベル、-c（count＝回数）で最大マウント回数、-i（interval＝間隔）でチェック間隔、-m（minimum reserved＝予約）で予約ブロック率を変更する。dumpe2fs（dump＝吐き出す）は現在の設定・情報を表示するだけのコマンドで、-h（header＝要約）でスーパーブロックのみ表示する。"
+    exp: "tune2fs（tune＝調整する）は作成済みの ext 系ファイルシステムの設定を変える。-L でラベル、-c で最大マウント回数、-i でチェックの間隔、-j でジャーナルの追加（ext2 → ext3）。xfs_admin は XFS 用の設定変更コマンドで ext 系には使えない。mke2fs は新しく作るコマンド（作り直すと中身は消える）、resize2fs は大きさを変えるコマンド。"
   },
   {
     id: 86, cat: "1.05",
     q: "/etc/fstab の各行に記述するフィールドの順序として正しいものはどれか。",
     choices: [
       "デバイス、マウントポイント、ファイルシステムの種類、マウントオプション、dumpの要否、fsckの順序",
-      "マウントポイント、デバイス、マウントオプション、ファイルシステムの種類、fsckの順序、dumpの要否",
-      "デバイス、ファイルシステムの種類、マウントポイント、マウントオプション、fsckの順序、dumpの要否",
-      "デバイス、マウントポイント、マウントオプション、ファイルシステムの種類、dumpの要否、fsckの順序"
+      "マウントポイント、デバイス、ファイルシステムの種類、マウントオプション、dumpの要否、fsckの順序",
+      "デバイス、マウントポイント、ファイルシステムの種類、マウントオプション、fsckの順序、dumpの要否",
+      "デバイス、ファイルシステムの種類、マウントポイント、マウントオプション、dumpの要否、fsckの順序"
     ],
     answer: [0],
-    exp: "6フィールドは「デバイス（UUID可） / マウントポイント / 種類 / オプション / dump（バックアップの要否） / fsck の pass 番号」の順。第6フィールドは0=検査しない、1=ルート、2=その他が一般的。オプションには defaults（既定一式）、ro（read only＝読み取り専用）、noauto（no auto＝自動マウントしない）などを書く。"
+    exp: "6つの欄は「デバイス（UUID= や LABEL= も可）／マウントポイント／種類／オプション／dump（バックアップするか）／fsck の順番」。覚え方は「何を・どこに・何として・どうやって」のあとに数字が2つ（dump が先）。第6欄は 0＝検査しない、1＝ルート、2＝その他。オプションは defaults、ro、noauto、user などをカンマで区切る。"
   },
   {
     id: 87, cat: "1.05",
     q: "/etc/fstab に記述されたファイルシステムのうち、未マウントのものをすべてマウントするコマンドはどれか。",
-    choices: ["mount -a", "mount -o remount", "mount -t auto", "umount -a"],
+    choices: ["mount -a", "mount -l", "mount -f", "swapon -a"],
     answer: [0],
-    exp: "mount -a（all＝すべて）は /etc/fstab の内容に従って（noauto（no auto＝自動しない）指定を除き）まとめてマウントする。fstab編集後の記述ミス確認にも使われる。-o（options＝オプション）remount（remount＝付け直す）はアンマウントせずオプションを変更する。"
+    exp: "mount -a（all）は /etc/fstab にあるもの（noauto を除く）をまとめてマウントする。fstab を書き換えたあとの確認にも使う。mount -l はマウント中の一覧をラベル付きで表示、mount -f（fake）は実際にはマウントせず記録だけするふり、swapon -a は fstab のスワップをまとめて有効にするもの。"
   },
   {
     id: 88, cat: "1.05",
     q: "ブロックデバイスのUUIDやファイルシステムの種類を確認するコマンドはどれか。",
-    choices: ["blkid", "df -T", "fdisk -l", "du -s"],
+    choices: ["blkid", "uuidgen", "lspci -v", "swapon -s"],
     answer: [0],
-    exp: "blkid（block id＝ブロック装置の識別子）は各ブロックデバイスのUUID、LABEL、TYPEを表示する。/etc/fstab でUUID指定する際に利用する。lsblk -f（filesystem＝ファイルシステム）でも同様の情報を確認できる。"
+    exp: "blkid（block id）は各ブロックデバイスの UUID・LABEL・TYPE（ファイルシステムの種類）を表示する。/etc/fstab に UUID で書くときに使う。lsblk -f でも同じような情報が見られる。uuidgen は新しい UUID を作って表示するだけで、デバイスの UUID ではない。lspci -v は PCI 機器の詳細、swapon -s は有効なスワップの一覧。"
   },
   {
     id: 89, cat: "1.05",
     q: "ファイルシステムのiノードの使用状況を表示するコマンドはどれか。",
-    choices: ["df -h", "df -i", "du -a", "df -T"],
+    choices: ["ls -i /", "df -i", "df -a", "lsblk -i"],
     answer: [1],
-    exp: "df -i（inode＝iノード）はiノードの総数・使用数・使用率を表示する。ディスク容量に余裕があってもiノードが枯渇するとファイルを作成できなくなる。-h（human readable＝人が読める）は容量を読みやすい単位で、-T（Type＝種類）はファイルシステムの種類を表示する。"
+    exp: "df -i（inode）はファイルシステムごとの iノードの総数・使用数・使用率を表示する。容量が空いていても iノードを使い切るとファイルを作れなくなる。ls -i は個々のファイルの iノード番号を表示するだけ、df -a は普段は省かれる特殊なファイルシステムも含めて容量を表示、lsblk -i はツリーを ASCII 文字で描く指定。"
   },
   {
     id: 90, cat: "1.05",
     q: "/home ディレクトリ全体の使用容量の合計だけを表示するコマンドはどれか。",
-    choices: ["du -sh /home", "du -ah /home", "df -sh /home", "ls -lh /home"],
+    choices: ["du -sh /home", "du -ch /home", "df -h /home", "ls -sh /home"],
     answer: [0],
-    exp: "du -s（summarize＝合計だけ）は合計のみを表示し、-h（human readable＝人が読める）で読みやすい単位にする。-a（all＝すべて）は各ファイルも表示、-c（total＝総計）は最後に合計を表示。df はファイルシステム単位の使用量を表示するコマンドで -s オプションは持たない。"
+    exp: "du -s（summarize＝合計だけ）はディレクトリ全体の合計だけを表示し、-h（human readable）で K・M・G の単位にする。du -c（total）はふだんどおり中のディレクトリを全部表示したうえで最後に合計を足すもの。df -h /home は /home があるファイルシステム全体の使用量で、ディレクトリの合計ではない。ls -sh は各ファイルの大きさを並べるだけ。"
   },
   {
     id: 91, cat: "1.05",
     q: "パーティション /dev/sdb2 をスワップ領域として利用可能にする手順の組み合わせとして正しいものはどれか。",
     choices: [
       "mkswap /dev/sdb2 の後に swapon /dev/sdb2",
-      "mkfs -t swap /dev/sdb2 の後に mount /dev/sdb2",
-      "swapon /dev/sdb2 の後に mkswap /dev/sdb2",
-      "fdisk /dev/sdb2 の後に swapon -a"
+      "mkswap /dev/sdb2 の後に mount -t swap /dev/sdb2 /swap",
+      "swapon /dev/sdb2 だけを実行する（初期化は自動で行われる）",
+      "mke2fs -t swap /dev/sdb2 の後に swapon /dev/sdb2"
     ],
     answer: [0],
-    exp: "mkswap（make swap＝スワップを作る）でスワップ領域として初期化し、swapon（swap on＝有効化）で有効化する。起動時から有効にするには /etc/fstab に 'UUID=... swap swap defaults 0 0' のように記述する。"
+    exp: "mkswap（make swap）でスワップ領域として初期化し、swapon（swap on）で有効にする。スワップはマウントするものではなく、mkswap を済ませていないと swapon はエラーになる。mke2fs は ext 系のファイルシステムを作るコマンドでスワップは作れない。起動時から使うには /etc/fstab に「UUID=… swap swap defaults 0 0」のように書く。"
   },
   {
     id: 92, cat: "1.05",
     q: "現在有効なスワップ領域とその使用状況を確認する方法として適切なものを2つ選べ。",
-    choices: ["swapon -s", "cat /proc/swaps", "mkswap -s", "du -s /swap"],
+    choices: ["swapon -s", "cat /proc/swaps", "cat /etc/swaps", "df -h"],
     answer: [0, 1],
-    exp: "swapon -s（summary＝要約。または --show）は /proc/swaps の内容を表示する。-a（all＝すべて）は fstab のスワップをまとめて有効化するオプション。free コマンドでもスワップの総量と使用量を確認できる。"
+    exp: "swapon -s（summary＝要約。--show でもよい）は /proc/swaps の内容を表示する。どちらも有効なスワップ領域とサイズ・使用量が分かる。free でもスワップの合計と使用量が見られる。/etc/swaps というファイルは無く（設定は /etc/fstab）、df はマウントしたファイルシステムの使用量を出すのでスワップは表示されない。"
   },
   {
     id: 93, cat: "1.05",
     q: "ユーザーごとのディスク使用量を制限するクォータ機能で、編集用のコマンドはどれか。",
-    choices: ["quotaon", "edquota", "repquota", "quotacheck"],
+    choices: ["quota", "edquota", "quotaoff", "warnquota"],
     answer: [1],
-    exp: "edquota（edit quota＝編集）はユーザー/グループのクォータ上限をエディタで編集する。quotacheck（check＝検査）はクォータ情報の初期作成・整合性チェック、quotaon（on＝有効化）は有効化、repquota（report quota＝報告）は使用状況レポート表示。"
+    exp: "edquota（edit quota）はユーザーやグループのクォータの上限をエディタで編集する。quota は自分（root なら指定したユーザー）の使用量と上限を表示するだけ、quotaoff はクォータを無効にする、warnquota は上限を超えたユーザーにメールで警告する。準備は quotacheck（集計）→ quotaon（有効化）、全体の報告は repquota。"
   },
   {
     id: 94, cat: "1.05",
     q: "XFSファイルシステムの情報を表示するコマンドはどれか。",
-    choices: ["xfs_info", "dumpe2fs", "tune2fs", "e2fsck"],
+    choices: ["xfs_info", "xfs_repair", "xfs_growfs", "xfs_fsr"],
     answer: [0],
-    exp: "XFSは xfs_info（info＝情報）で情報表示、xfs_repair（repair＝修復）で修復、xfs_admin（admin＝管理）で設定変更、xfs_growfs（grow＝広げる）で拡張を行う。ext系の dumpe2fs / tune2fs / e2fsck はXFSには使えない。"
+    exp: "XFS は専用のコマンドで管理する。xfs_info（情報）はブロックサイズなどの情報を表示、xfs_repair（修復）は検査と修復、xfs_growfs（広げる）はファイルシステムの拡張（XFS は縮小できない）、xfs_fsr は断片化の解消、xfs_admin はラベルや UUID の変更。ext 系の dumpe2fs・tune2fs・e2fsck は XFS には使えない。"
   },
   {
     id: 95, cat: "1.05",
     q: "ISOイメージファイル image.iso を /mnt にマウントするコマンドはどれか。",
-    choices: [
-      "mount -o loop image.iso /mnt",
-      "mount -t iso image.iso /mnt",
-      "mount -o ro image.iso /mnt",
-      "mount --bind image.iso /mnt"
-    ],
+    choices: ["mount -o loop image.iso /mnt", "losetup image.iso /mnt", "mount -o iso image.iso /mnt", "cp image.iso /mnt"],
     answer: [0],
-    exp: "ファイルをブロックデバイスとして扱うにはループバックデバイスを使うため -o loop（loopback＝ループ）を指定する（多くの環境ではファイル指定時に自動判別もされる）。-o（options＝オプション）はマウントオプションの指定、-t（type＝種類）はファイルシステム種別の指定で、ISO9660は iso9660 と書く。"
+    exp: "ファイルをディスクのように扱うにはループデバイスを使うので、-o loop（loopback）を付けてマウントする（最近はファイルを指定すると自動で付く）。losetup はループデバイスとファイルを結び付けるコマンドで、マウントポイントは取らない。-o に iso というオプションは無い（種類の指定なら -t iso9660）。cp はファイルをコピーするだけで中は見えない。"
   },
   {
     id: 96, cat: "1.05",
     q: "ジャーナリング機能を持つファイルシステムの利点として正しいものはどれか。",
     choices: [
-      "ディスクの物理的な故障を自動的に修復できる",
+      "ファイルを書き込むたびに、内容が自動でバックアップされる",
       "システム障害後の整合性チェックが短時間で完了する",
-      "ファイルの断片化が発生しなくなる",
-      "パーティションサイズを無制限に拡張できる"
+      "削除したファイルをジャーナルから元に戻せる",
+      "ext2 も含め、Linux のすべてのファイルシステムが持つ機能である"
     ],
     answer: [1],
-    exp: "ジャーナル（journal＝更新の日誌）に変更内容を先に記録するため、クラッシュ後はジャーナルの再適用だけで整合性を回復でき、全領域のチェックが不要になる。ext3/ext4/XFS/JFS/ReiserFSなどが該当し、ext2は非ジャーナリング。ext2にジャーナルを追加するには tune2fs -j（journal）を使う。"
+    exp: "ジャーナル（journal＝日誌）にこれから行う変更を先に記録するので、突然の電源断のあともジャーナルを見直すだけで整合性を取り戻せ、全体の検査が要らない。ファイルのバックアップや削除の取り消しの機能ではない。ext3・ext4・XFS などが持ち、ext2 は持たない（tune2fs -j で ext2 にジャーナルを足すと ext3 になる）。"
   }
 
 ]);
